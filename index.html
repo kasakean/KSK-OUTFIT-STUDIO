@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KSK OUTFIT STUDIO v3.4 — CodeWalker Layout UV & Hierarchical Rigging</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=Black+Ops+One&family=Cinzel+Decorative:wght@700;900&family=Creepster&family=Orbitron:wght@700;900&family=Oswald:wght@700&family=Pacifico&family=Permanent+Marker&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070b0e;
+    --panel: rgba(13, 21, 26, 0.92);
+    --border: rgba(8, 221, 175, 0.25);
+    --accent: #08ddaf;
+    --accent2: #00ffcc;
+    --text: #e6f4f1;
+    --muted: #7f9c96;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    padding: 12px 20px; background: rgba(9, 15, 19, 0.96); border-bottom: 1px solid var(--border); gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo-box {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--accent); color: #041310;
+    font-weight: 900; display: grid; place-items: center; font-size: 13px;
+  }
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: rgba(8, 221, 175, 0.14); color: var(--accent2); border: 1px solid var(--border);
+  }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button, .file-btn {
+    background: rgba(8, 221, 175, 0.1); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.15s;
+  }
+  button:hover, .file-btn:hover { background: rgba(8, 221, 175, 0.22); border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #041612; border-color: var(--accent2); }
+  button.active { background: var(--accent); color: #041612; }
+  .workspace {
+    display: grid; grid-template-columns: 330px 1fr 340px; gap: 14px; padding: 14px; flex: 1;
+  }
+  @media (max-width: 1100px) { .workspace { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .card-title { font-size: 12px; font-weight: 800; letter-spacing: 0.6px; color: var(--accent); text-transform: uppercase; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .col { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 11px; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  input[type="text"], select {
+    background: #091216; border: 1px solid var(--border); color: var(--text);
+    padding: 7px 9px; border-radius: 7px; font-size: 12px; width: 100%;
+  }
+  input[type="color"] { width: 38px; height: 30px; border: none; background: transparent; cursor: pointer; }
+  .viewport-wrap {
+    position: relative; width: 100%; height: 480px; background: radial-gradient(circle at center, #0e1c22 0%, #060a0d 100%);
+    border-radius: 12px; border: 1px solid var(--border); overflow: hidden; touch-action: none;
+  }
+  #view3d { width: 100%; height: 100%; display: block; cursor: grab; }
+  #view3d:active { cursor: grabbing; }
+  .hud {
+    position: absolute; top: 10px; left: 10px; background: rgba(6, 11, 14, 0.85);
+    border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+    font-size: 11px; line-height: 1.55; pointer-events: none;
+  }
+  .hud-right { position: absolute; top: 10px; right: 10px; display: flex; gap: 5px; }
+  .hud-bottom { position: absolute; bottom: 10px; right: 10px; display: flex; gap: 5px; }
+  .uv-box {
+    position: relative; width: 100%; aspect-ratio: 1 / 1; background: #0a1216;
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+  }
+  #uvCanvas { width: 100%; height: 100%; display: block; cursor: move; touch-action: none; }
+  .layer-item {
+    display: flex; justify-content: space-between; align-items: center; padding: 6px 9px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 7px; font-size: 11px;
+  }
+  .layer-item.sel { border-color: var(--accent2); background: rgba(8, 221, 175, 0.12); }
+  .status-bar { font-size: 11px; color: var(--accent2); padding: 8px 10px; background: rgba(8,221,175,0.08); border-radius: 7px; line-height: 1.45; }
+  .status-bar.warn { color: #ffbe55; background: rgba(255, 190, 85, 0.1); border: 1px solid rgba(255, 190, 85, 0.3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-box">KSK</div>
+    <div>
+      <div style="font-weight:800;font-size:15px;">KSK <span style="color:var(--accent)">OUTFIT STUDIO</span> <span class="badge">UV & FK SKINNING v3.4</span></div>
+      <div style="font-size:11px;color:var(--muted);">CodeWalker VertexLayout UV Parser • BoneIds Remap • Hierarchical FK Rigging & UV Decal (.PNG)</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="primary" onclick="exportYDDXML()">Export .YDD.XML</button>
+    <button onclick="exportTexturePNG(1024)">Export Tekstur 1K (.PNG)</button>
+    <button onclick="exportTexturePNG(2048)">Export Tekstur 2K (.PNG)</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- PANEL 1 -->
+  <div class="card">
+    <div class="card-title">1. Import .YDD / .XML / .OBJ & Auto-Rigger</div>
+    <div class="row">
+      <label class="file-btn" style="background:rgba(8,221,175,0.22);border-color:var(--accent);">Import .YDD / .XML / .OBJ
+        <input type="file" id="meshInput" accept=".ydd,.xml,.obj" hidden onchange="handleMeshUpload(event)">
+      </label>
+      <select id="pedType" onchange="onPedChange()" style="width:auto;flex:1;">
+        <option value="mp_m_freemode_01">mp_m_freemode_01 (Pria)</option>
+        <option value="mp_f_freemode_01">mp_f_freemode_01 (Wanita)</option>
+      </select>
+    </div>
+
+    <div class="col">
+      <label>Preset Pakaian Bawaan:</label>
+      <div class="row">
+        <button class="preset-btn active" onclick="loadPreset('hoodie', this)">Hoodie (jbib)</button>
+        <button class="preset-btn" onclick="loadPreset('tee', this)">Kaos Oversize</button>
+        <button class="preset-btn" onclick="loadPreset('vest', this)">Tactical Vest</button>
+        <button class="preset-btn" onclick="loadPreset('pants', this)">Celana (lowr)</button>
+      </div>
+    </div>
+
+    <div class="col">
+      <label>Kalibrasi Posisi & Opsi UV:</label>
+      <label>Skala Mesh: <span id="lblScale">100%</span></label>
+      <input type="range" id="meshScale" min="50" max="150" value="100" oninput="updateTransform()">
+      <label>Offset Vertikal: <span id="lblOffY">0.00</span></label>
+      <input type="range" id="meshOffY" min="-0.5" max="0.5" step="0.01" value="0" oninput="updateTransform()">
+      <div class="row">
+        <button onclick="flipUVVertical()" style="flex:1">Flip UV V (Atas/Bawah)</button>
+        <button onclick="flipUVHorizontal()" style="flex:1">Flip UV U (Kiri/Kanan)</button>
+      </div>
+      <div class="row">
+        <button onclick="mirrorMeshX()" style="flex:1">Mirror 3D (Kiri/Kanan)</button>
+        <button class="primary" style="flex:1" onclick="runAutoRig(true)">Re-Rig Auto 26 Tulang</button>
+      </div>
+    </div>
+
+    <div class="status-bar" id="rigStatus">Siap membaca VertexLayout UV, BoneIds & Hierarchical Skeleton GTA V.</div>
+  </div>
+
+  <!-- PANEL 2 -->
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div class="card-title">2. Interactive 3D Viewport & FK Pose Tester</div>
+      <div class="row">
+        <button id="btnDecal3D" class="active" onclick="toggleOpt('decal3D', this)" title="Klik/drag langsung di baju 3D untuk menggeser logo atau teks">Atur Decal 3D</button>
+        <button id="btnCull" class="active" onclick="toggleOpt('cull', this)" title="Sembunyikan sisi belakang agar tidak tembus/mirror">Cull Belakang</button>
+        <button id="btnMannequin" class="active" onclick="toggleOpt('mannequin', this)">Manekin</button>
+        <button id="btnBones" class="active" onclick="toggleOpt('bones', this)">Tulang (26)</button>
+        <button id="btnWire" onclick="toggleOpt('wire', this)">Wireframe</button>
+        <button id="btnHeat" onclick="toggleOpt('heat', this)">Heatmap</button>
+        <button id="btnSpin" onclick="toggleOpt('spin', this)">Auto-Putar</button>
+      </div>
+    </div>
+
+    <div class="viewport-wrap" id="vpWrap">
+      <canvas id="view3d"></canvas>
+      <div class="hud" id="hudInfo">
+        <div><b style="color:var(--accent2)">● jbib_001_u (Hoodie Zippered)</b></div>
+        <div>Vertices: <b id="statVerts">0</b> | Tris: <b id="statTris">0</b></div>
+        <div>Rigging: <span id="statRigMode" style="color:var(--accent)">Hierarchical FK Active</span></div>
+        <div style="color:var(--muted)">Kontrol: Drag di Baju = Geser Decal • Drag Luar = Orbit • Shift+Drag Pan • Alt+Scroll = Ukuran Decal</div>
+      </div>
+      <div class="hud-right">
+        <button onclick="setCamView(0, 0.12)">Depan</button>
+        <button onclick="setCamView(Math.PI, 0.12)">Belakang</button>
+        <button onclick="setCamView(Math.PI/2, 0.12)">Samping</button>
+      </div>
+      <div class="hud-bottom">
+        <button onclick="cam.dist = Math.max(0.8, cam.dist - 0.3)">Zoom +</button>
+        <button onclick="cam.dist = Math.min(6.5, cam.dist + 0.3)">Zoom -</button>
+        <button onclick="resetCam()">Reset View</button>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content:space-between;">
+      <div class="row">
+        <button class="pose-btn active" onclick="setPose('apose', this)">A-Pose GTA</button>
+        <button class="pose-btn" onclick="setPose('tpose', this)">T-Pose</button>
+        <button class="pose-btn" onclick="setPose('walk', this)">Jalan / Walk</button>
+        <button class="pose-btn" onclick="setPose('handsup', this)">Angkat Tangan</button>
+        <button class="pose-btn" onclick="setPose('moto', this)">Naik Motor R15</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);">
+        <input type="checkbox" id="animToggle" checked> Animasi Gerak Otomatis
+      </label>
+    </div>
+  </div>
+
+  <!-- PANEL 3 -->
+  <div class="card">
+    <div class="card-title">3. Modif Tekstur & Logo UV (.PNG)</div>
+    <div class="row">
+      <label class="file-btn">Upload Base Tekstur
+        <input type="file" accept="image/*" hidden onchange="uploadBaseTex(event)">
+      </label>
+      <label class="file-btn" style="background:rgba(8,221,175,0.2)">+ Tambah Logo/Gambar
+        <input type="file" accept="image/*" hidden onchange="addLogoLayer(event)">
+      </label>
+      <input type="color" id="baseColor" value="#1b262c" title="Warna Dasar Kain" oninput="rebuildTexture()">
+    </div>
+
+    <div class="row">
+      <input type="text" id="textInput" placeholder="Tulis teks / nama geng / nomor..." style="flex:1;min-width:120px;">
+      <select id="textFont" title="Pilih Gaya Font" style="flex:1;min-width:125px;">
+        <option value="'Bebas Neue', Impact, sans-serif">Bebas Neue (Streetwear)</option>
+        <option value="'UnifrakturMaguntia', Georgia, serif">Gothic Old English (MC)</option>
+        <option value="'Cinzel Decorative', Georgia, serif">Cinzel Royal (Mewah)</option>
+        <option value="'Permanent Marker', cursive, sans-serif">Permanent Marker (Graffiti)</option>
+        <option value="'Bangers', Impact, sans-serif">Bangers (Komik / Arcade)</option>
+        <option value="'Orbitron', sans-serif">Orbitron (Cyberpunk)</option>
+        <option value="'Black Ops One', Impact, sans-serif">Black Ops (Militer)</option>
+        <option value="'Oswald', sans-serif">Oswald (Varsity / Geng)</option>
+        <option value="'Pacifico', cursive">Pacifico (Brush Script)</option>
+        <option value="'Creepster', Impact, sans-serif">Creepster (Horror / Metal)</option>
+        <option value="Impact, sans-serif">Impact (Klasik Tebal)</option>
+      </select>
+      <input type="color" id="textColor" value="#08ddaf" title="Warna Teks">
+      <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;" title="Tambahkan garis tepi hitam agar teks menonjol">
+        <input type="checkbox" id="textOutline" checked> Outline
+      </label>
+      <button onclick="addTextLayer()">+ Teks</button>
+    </div>
+
+    <div class="uv-box">
+      <canvas id="uvCanvas" width="512" height="512"></canvas>
+    </div>
+
+    <div id="layerControls" class="col" style="display:none;">
+      <div class="row">
+        <label style="flex:1">Ukuran Layer: <input type="range" id="layerScale" min="15" max="420" value="120" oninput="editActiveLayer()"></label>
+        <label style="flex:1">Rotasi: <input type="range" id="layerRot" min="-180" max="180" value="0" oninput="editActiveLayer()"></label>
+      </div>
+      <div id="layerTextControls" class="row" style="display:none;">
+        <select id="layerFont" onchange="editActiveLayer()" style="flex:1;">
+          <option value="'Bebas Neue', Impact, sans-serif">Bebas Neue (Streetwear)</option>
+          <option value="'UnifrakturMaguntia', Georgia, serif">Gothic Old English (MC)</option>
+          <option value="'Cinzel Decorative', Georgia, serif">Cinzel Royal (Mewah)</option>
+          <option value="'Permanent Marker', cursive, sans-serif">Permanent Marker (Graffiti)</option>
+          <option value="'Bangers', Impact, sans-serif">Bangers (Komik / Arcade)</option>
+          <option value="'Orbitron', sans-serif">Orbitron (Cyberpunk)</option>
+          <option value="'Black Ops One', Impact, sans-serif">Black Ops (Militer)</option>
+          <option value="'Oswald', sans-serif">Oswald (Varsity / Geng)</option>
+          <option value="'Pacifico', cursive">Pacifico (Brush Script)</option>
+          <option value="'Creepster', Impact, sans-serif">Creepster (Horror / Metal)</option>
+          <option value="Impact, sans-serif">Impact (Klasik Tebal)</option>
+        </select>
+        <input type="color" id="layerColor" value="#08ddaf" oninput="editActiveLayer()" title="Warna Teks">
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;">
+          <input type="checkbox" id="layerOutline" checked onchange="editActiveLayer()"> Outline
+        </label>
+      </div>
+    </div>
+
+    <div class="col" id="layerList" style="max-height:110px;overflow:auto;"></div>
+  </div>
+</div>
+
+<script>
+// ==================== 1. STATE & EXACT GTA V SKELETON ====================
+const state = {
+  preset: 'hoodie',
+  meshName: 'jbib_001_u',
+  verts: [],
+  tris: [],
+  decal3D: true,
+  cull: true,
+  mannequin: true,
+  bones: true,
+  wire: false,
+  heat: false,
+  spin: false,
+  pose: 'apose',
+  scale: 1.0,
+  offY: 0.0,
+  hasOriginalWeights: false
+};
+
+const cam = { yaw: 0.25, pitch: 0.12, dist: 2.45, panX: 0, panY: 0.12, dragging: false, mode: 'orbit', lx: 0, ly: 0 };
+
+// Standard 26 GTA V Freemode Ped Bones (Viewport space: X = GTA X, Y = GTA Z Up, Z = -GTA Y Front)
+function getBaseSkeleton(isFemale = false) {
+  const s = isFemale ? 0.93 : 1.0;
+  const shW = isFemale ? 0.145 : 0.175;
+  return [
+    { id: 0,  name: 'SKEL_Pelvis',      parent: -1, pos: [0, 0.00, 0.00] },
+    { id: 1,  name: 'SKEL_Spine_Root',  parent: 0,  pos: [0, 0.07 * s, 0.00] },
+    { id: 2,  name: 'SKEL_Spine0',      parent: 1,  pos: [0, 0.16 * s, 0.01] },
+    { id: 3,  name: 'SKEL_Spine1',      parent: 2,  pos: [0, 0.28 * s, 0.01] },
+    { id: 4,  name: 'SKEL_Spine2',      parent: 3,  pos: [0, 0.40 * s, 0.01] },
+    { id: 5,  name: 'SKEL_Spine3',      parent: 4,  pos: [0, 0.51 * s, 0.01] },
+    { id: 6,  name: 'SKEL_Neck_1',      parent: 5,  pos: [0, 0.61 * s, 0.00] },
+    { id: 7,  name: 'SKEL_Head',        parent: 6,  pos: [0, 0.72 * s, 0.02] },
+    // Left Arm (+X)
+    { id: 8,  name: 'SKEL_L_Clavicle',  parent: 5,  pos: [0.075 * s, 0.52 * s, 0.00] },
+    { id: 9,  name: 'SKEL_L_UpperArm',  parent: 8,  pos: [shW,       0.50 * s, 0.00] },
+    { id: 10, name: 'SKEL_L_Forearm',   parent: 9,  pos: [shW + 0.135 * s, 0.28 * s, 0.01] },
+    { id: 11, name: 'SKEL_L_Hand',      parent: 10, pos: [shW + 0.245 * s, 0.07 * s, 0.04] },
+    { id: 12, name: 'RB_L_ArmRoll',     parent: 9,  pos: [shW + 0.068 * s, 0.39 * s, 0.005] },
+    // Right Arm (-X)
+    { id: 13, name: 'SKEL_R_Clavicle',  parent: 5,  pos: [-0.075 * s, 0.52 * s, 0.00] },
+    { id: 14, name: 'SKEL_R_UpperArm',  parent: 13, pos: [-shW,       0.50 * s, 0.00] },
+    { id: 15, name: 'SKEL_R_Forearm',   parent: 14, pos: [-(shW + 0.135 * s), 0.28 * s, 0.01] },
+    { id: 16, name: 'SKEL_R_Hand',      parent: 15, pos: [-(shW + 0.245 * s), 0.07 * s, 0.04] },
+    { id: 17, name: 'RB_R_ArmRoll',     parent: 14, pos: [-(shW + 0.068 * s), 0.39 * s, 0.005] },
+    // Left Leg (+X)
+    { id: 18, name: 'SKEL_L_Thigh',     parent: 0,  pos: [0.095 * s, -0.05 * s, 0.00] },
+    { id: 19, name: 'SKEL_L_Calf',      parent: 18, pos: [0.100 * s, -0.45 * s, -0.02] },
+    { id: 20, name: 'SKEL_L_Foot',      parent: 19, pos: [0.100 * s, -0.85 * s, 0.04] },
+    { id: 21, name: 'RB_L_ThighRoll',   parent: 18, pos: [0.098 * s, -0.25 * s, -0.01] },
+    // Right Leg (-X)
+    { id: 22, name: 'SKEL_R_Thigh',     parent: 0,  pos: [-0.095 * s, -0.05 * s, 0.00] },
+    { id: 23, name: 'SKEL_R_Calf',      parent: 22, pos: [-0.100 * s, -0.45 * s, -0.02] },
+    { id: 24, name: 'SKEL_R_Foot',      parent: 23, pos: [-0.100 * s, -0.85 * s, 0.04] },
+    { id: 25, name: 'RB_R_ThighRoll',   parent: 22, pos: [-0.098 * s, -0.25 * s, -0.01] }
+  ];
+}
+
+let BONE_DEFS = getBaseSkeleton(false);
+
+function mapBoneNameToStandardId(name, fallbackIdx) {
+  const clean = (name || '').trim();
+  const found = BONE_DEFS.find(b => b.name.toLowerCase() === clean.toLowerCase());
+  if (found) return found.id;
+  if (clean.includes('L_UpperArm')) return 9;
+  if (clean.includes('L_Forearm')) return 10;
+  if (clean.includes('L_Hand') || clean.includes('L_Finger')) return 11;
+  if (clean.includes('L_ArmRoll')) return 12;
+  if (clean.includes('L_Clavicle')) return 8;
+  if (clean.includes('R_UpperArm')) return 14;
+  if (clean.includes('R_Forearm')) return 15;
+  if (clean.includes('R_Hand') || clean.includes('R_Finger')) return 16;
+  if (clean.includes('R_ArmRoll')) return 17;
+  if (clean.includes('R_Clavicle')) return 13;
+  if (clean.includes('Spine3')) return 5;
+  if (clean.includes('Spine2')) return 4;
+  if (clean.includes('Spine1')) return 3;
+  if (clean.includes('Spine0')) return 2;
+  if (clean.includes('Spine_Root')) return 1;
+  if (clean.includes('Neck')) return 6;
+  if (clean.includes('Head')) return 7;
+  if (clean.includes('L_Thigh')) return 18;
+  if (clean.includes('L_Calf')) return 19;
+  if (clean.includes('L_Foot')) return 20;
+  if (clean.includes('R_Thigh')) return 22;
+  if (clean.includes('R_Calf')) return 23;
+  if (clean.includes('R_Foot')) return 24;
+  return Math.max(0, Math.min(BONE_DEFS.length - 1, fallbackIdx || 0));
+}
+
+function onPedChange() {
+  const isFem = document.getElementById('pedType').value === 'mp_f_freemode_01';
+  BONE_DEFS = getBaseSkeleton(isFem);
+  if (state.meshName.includes('(')) loadPreset(state.preset);
+  else runAutoRig(false);
+}
+
+// ==================== 2. TEXTURE & UV DECAL ENGINE ====================
+const texCanvas = document.createElement('canvas');
+texCanvas.width = 1024;
+texCanvas.height = 1024;
+const texCtx = texCanvas.getContext('2d');
+let baseImage = null;
+const layers = [];
+let activeLayerId = null;
+
+const decalBakeCanvas = document.createElement('canvas');
+decalBakeCanvas.width = 512;
+decalBakeCanvas.height = 512;
+const decalBakeCtx = decalBakeCanvas.getContext('2d');
+
+function drawStyledText(ctx, l, fontSize) {
+  const family = l.font || "'Bebas Neue', Impact, sans-serif";
+  ctx.font = `900 ${Math.round(fontSize)}px ${family}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (l.outline !== false) {
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+    ctx.lineWidth = Math.max(3, fontSize * 0.11);
+    ctx.strokeText(l.text, 0, 0);
+  }
+  ctx.fillStyle = l.color || '#08ddaf';
+  ctx.fillText(l.text, 0, 0);
+}
+
+function renderLayerToDecalCanvas(l) {
+  const cw = 512, ch = 512;
+  decalBakeCtx.clearRect(0, 0, cw, ch);
+  decalBakeCtx.save();
+  decalBakeCtx.translate(cw / 2, ch / 2);
+  decalBakeCtx.rotate((l.rot || 0) * Math.PI / 180);
+  if (l.type === 'image' && l.img) {
+    const s = 420;
+    const ratio = l.img.height / Math.max(1, l.img.width);
+    decalBakeCtx.drawImage(l.img, -s / 2, -(s * ratio) / 2, s, s * ratio);
+  } else if (l.type === 'text') {
+    drawStyledText(decalBakeCtx, l, 130);
+  }
+  decalBakeCtx.restore();
+}
+
+function bakeLayer3DToCanvas(ctx, w, h, l) {
+  const p3 = l.proj3d;
+  if (!p3 || state.tris.length === 0) return;
+  renderLayerToDecalCanvas(l);
+
+  const sizeMeters = Math.max(0.03, (l.size / 512) * 0.65);
+  const rad = sizeMeters * 0.9;
+  const maxDistSq = (rad * 2.0) * (rad * 2.0);
+  const [px0, py0, pz0] = p3.pos;
+  const [nx, ny, nz] = p3.normal;
+  const [rx, ry, rz] = p3.right;
+  const [ux, uy, uz] = p3.up;
+  const sc = state.scale, oy = state.offY;
+
+  for (let i = 0; i < state.tris.length; i++) {
+    const t = state.tris[i];
+    const a = state.verts[t[0]], b = state.verts[t[1]], c = state.verts[t[2]];
+    if (!a || !b || !c) continue;
+
+    const ax = a.x * sc, ay = a.y * sc + oy, az = a.z * sc;
+    const bx = b.x * sc, by = b.y * sc + oy, bz = b.z * sc;
+    const cx = c.x * sc, cy = c.y * sc + oy, cz = c.z * sc;
+
+    const mx = (ax + bx + cx) / 3 - px0;
+    const my = (ay + by + cy) / 3 - py0;
+    const mz = (az + bz + cz) / 3 - pz0;
+    if (mx * mx + my * my + mz * mz > maxDistSq) continue;
+
+    // Cek kedalaman terhadap bidang proyeksi agar tidak tembus ke sisi berlawanan
+    const planeDist = mx * nx + my * ny + mz * nz;
+    if (Math.abs(planeDist) > rad * 1.35) continue;
+
+    // Normal segitiga di ruang rest-pose (arah hadap permukaan)
+    const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+    const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+    const fnx = e1y * e2z - e1z * e2y;
+    const fny = e1z * e2x - e1x * e2z;
+    const fnz = e1x * e2y - e1y * e2x;
+    const fnLen = Math.hypot(fnx, fny, fnz);
+    if (fnLen < 1e-7) continue;
+    const dotN = (fnx * nx + fny * ny + fnz * nz) / fnLen;
+    if (Math.abs(dotN) < 0.08) continue;
+
+    // Proyeksi 3 vertex ke koordinat decalBakeCanvas (0..512)
+    const toDecal = (vx, vy, vz) => {
+      const dx = vx - px0, dy = vy - py0, dz = vz - pz0;
+      const lx = (dx * rx + dy * ry + dz * rz) / sizeMeters;
+      const ly = -(dx * ux + dy * uy + dz * uz) / sizeMeters;
+      return [256 + lx * 420, 256 + ly * 420];
+    };
+    const [d0x, d0y] = toDecal(ax, ay, az);
+    const [d1x, d1y] = toDecal(bx, by, bz);
+    const [d2x, d2y] = toDecal(cx, cy, cz);
+
+    // Reject bila seluruh segitiga di luar kotak decal (0..512)
+    if (Math.max(d0x, d1x, d2x) < -20 || Math.min(d0x, d1x, d2x) > 532 ||
+        Math.max(d0y, d1y, d2y) < -20 || Math.min(d0y, d1y, d2y) > 532) continue;
+
+    const denom = (d0x - d2x) * (d1y - d2y) - (d1x - d2x) * (d0y - d2y);
+    if (Math.abs(denom) < 0.01) continue;
+
+    const offU = Math.floor((a.u + b.u + c.u) / 3);
+    const offV = Math.floor((a.v + b.v + c.v) / 3);
+    const u0 = (a.u - offU) * w, v0 = (a.v - offV) * h;
+    const u1 = (b.u - offU) * w, v1 = (b.v - offV) * h;
+    const u2 = (c.u - offU) * w, v2 = (c.v - offV) * h;
+
+    // Sedikit perluas clip segitiga UV sebesar 0.45px dari pusat untuk menutup celah anti-aliasing antar segitiga
+    const cu = (u0 + u1 + u2) / 3, cv = (v0 + v1 + v2) / 3;
+    const pad = (x, c0) => { const d = x - c0; const l = Math.abs(d); return l > 0.01 ? x + (d / l) * 0.45 : x; };
+
+    const m11 = ((u0 - u2) * (d1y - d2y) - (u1 - u2) * (d0y - d2y)) / denom;
+    const m12 = ((v0 - v2) * (d1y - d2y) - (v1 - v2) * (d0y - d2y)) / denom;
+    const m21 = ((u1 - u2) * (d0x - d2x) - (u0 - u2) * (d1x - d2x)) / denom;
+    const m22 = ((v1 - v2) * (d0x - d2x) - (v0 - v2) * (d1x - d2x)) / denom;
+    const tx = u2 - m11 * d2x - m21 * d2y;
+    const ty = v2 - m12 * d2x - m22 * d2y;
+    if (!Number.isFinite(m11) || !Number.isFinite(m22) || !Number.isFinite(tx)) continue;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pad(u0, cu), pad(v0, cv));
+    ctx.lineTo(pad(u1, cu), pad(v1, cv));
+    ctx.lineTo(pad(u2, cu), pad(v2, cv));
+    ctx.closePath();
+    ctx.clip();
+    ctx.setTransform(m11, m12, m21, m22, tx, ty);
+    ctx.drawImage(decalBakeCanvas, 0, 0);
+    ctx.restore();
+  }
+}
+
+function rebuildTexture() {
+  const w = texCanvas.width, h = texCanvas.height;
+  texCtx.clearRect(0, 0, w, h);
+  texCtx.fillStyle = document.getElementById('baseColor').value || '#1b262c';
+  texCtx.fillRect(0, 0, w, h);
+
+  if (baseImage) {
+    texCtx.drawImage(baseImage, 0, 0, w, h);
+  } else {
+    texCtx.strokeStyle = 'rgba(255,255,255,0.035)';
+    texCtx.lineWidth = 2;
+    for (let i = 0; i < w; i += 16) {
+      texCtx.beginPath(); texCtx.moveTo(i, 0); texCtx.lineTo(i, h); texCtx.stroke();
+      texCtx.beginPath(); texCtx.moveTo(0, i); texCtx.lineTo(w, i); texCtx.stroke();
+    }
+  }
+
+  layers.forEach(l => {
+    if (l.proj3d) {
+      bakeLayer3DToCanvas(texCtx, w, h, l);
+      return;
+    }
+    texCtx.save();
+    texCtx.translate(l.x * 2, l.y * 2);
+    texCtx.rotate((l.rot || 0) * Math.PI / 180);
+    if (l.type === 'image' && l.img) {
+      const s = l.size * 2;
+      const ratio = l.img.height / Math.max(1, l.img.width);
+      texCtx.drawImage(l.img, -s / 2, -(s * ratio) / 2, s, s * ratio);
+    } else if (l.type === 'text') {
+      drawStyledText(texCtx, l, l.size * 0.72);
+    }
+    texCtx.restore();
+  });
+
+  drawUVPreview();
+}
+
+function drawUVPreview() {
+  const uvc = document.getElementById('uvCanvas');
+  if (!uvc) return;
+  const ctx = uvc.getContext('2d');
+  ctx.clearRect(0, 0, 512, 512);
+  ctx.drawImage(texCanvas, 0, 0, 512, 512);
+
+  ctx.strokeStyle = 'rgba(8, 221, 175, 0.42)';
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  const step = state.tris.length > 5000 ? 2 : 1;
+  for (let i = 0; i < state.tris.length; i += step) {
+    const t = state.tris[i];
+    const a = state.verts[t[0]], b = state.verts[t[1]], c = state.verts[t[2]];
+    if (!a || !b || !c) continue;
+    const ou = Math.floor((a.u + b.u + c.u) / 3);
+    const ov = Math.floor((a.v + b.v + c.v) / 3);
+    ctx.moveTo((a.u - ou) * 512, (a.v - ov) * 512);
+    ctx.lineTo((b.u - ou) * 512, (b.v - ov) * 512);
+    ctx.lineTo((c.u - ou) * 512, (c.v - ov) * 512);
+    ctx.closePath();
+  }
+  ctx.stroke();
+
+  const act = layers.find(l => l.id === activeLayerId);
+  if (act && !act.proj3d) {
+    ctx.save();
+    ctx.translate(act.x, act.y);
+    ctx.rotate((act.rot || 0) * Math.PI / 180);
+    ctx.strokeStyle = '#00ffcc';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(-act.size / 2, -act.size / 3, act.size, act.size * 0.66);
+    ctx.restore();
+  }
+}
+
+function renderLayerList() {
+  const box = document.getElementById('layerList');
+  box.innerHTML = '';
+  layers.forEach(l => {
+    const div = document.createElement('div');
+    div.className = 'layer-item' + (l.id === activeLayerId ? ' sel' : '');
+    div.innerHTML = `<span style="cursor:pointer;flex:1" onclick="selectLayer(${l.id})">${l.type === 'text' ? 'Teks: ' + l.text : 'Logo: ' + l.name}</span>
+      <button style="padding:2px 7px;" onclick="removeLayer(${l.id})">Hapus</button>`;
+    box.appendChild(div);
+  });
+  const act = layers.find(l => l.id === activeLayerId);
+  document.getElementById('layerControls').style.display = act ? 'flex' : 'none';
+  const txtCtrl = document.getElementById('layerTextControls');
+  if (txtCtrl) txtCtrl.style.display = (act && act.type === 'text') ? 'flex' : 'none';
+  if (act) {
+    document.getElementById('layerScale').value = act.size;
+    document.getElementById('layerRot').value = act.rot || 0;
+    if (act.type === 'text') {
+      const lf = document.getElementById('layerFont');
+      const lc = document.getElementById('layerColor');
+      const lo = document.getElementById('layerOutline');
+      if (lf) lf.value = act.font || "'Bebas Neue', Impact, sans-serif";
+      if (lc) lc.value = act.color || '#08ddaf';
+      if (lo) lo.checked = act.outline !== false;
+    }
+  }
+}
+
+function selectLayer(id) { activeLayerId = id; renderLayerList(); drawUVPreview(); }
+function removeLayer(id) {
+  const idx = layers.findIndex(l => l.id === id);
+  if (idx >= 0) layers.splice(idx, 1);
+  activeLayerId = layers[0] ? layers[0].id : null;
+  renderLayerList(); rebuildTexture();
+}
+function editActiveLayer() {
+  const act = layers.find(l => l.id === activeLayerId);
+  if (!act) return;
+  act.size = Number(document.getElementById('layerScale').value);
+  act.rot = Number(document.getElementById('layerRot').value);
+  if (act.type === 'text') {
+    const lf = document.getElementById('layerFont');
+    const lc = document.getElementById('layerColor');
+    const lo = document.getElementById('layerOutline');
+    if (lf) act.font = lf.value;
+    if (lc) act.color = lc.value;
+    if (lo) act.outline = lo.checked;
+  }
+  rebuildTexture();
+}
+function addTextLayer() {
+  const txt = document.getElementById('textInput').value.trim();
+  if (!txt) return;
+  const id = Date.now();
+  const font = document.getElementById('textFont')?.value || "'Bebas Neue', Impact, sans-serif";
+  const outline = document.getElementById('textOutline')?.checked !== false;
+  layers.push({ id, type: 'text', text: txt, font, outline, color: document.getElementById('textColor').value, x: 256, y: 240, size: 75, rot: 0 });
+  activeLayerId = id;
+  document.getElementById('textInput').value = '';
+  renderLayerList(); rebuildTexture();
+}
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => { if (layers.some(l => l.type === 'text')) rebuildTexture(); });
+}
+function addLogoLayer(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const id = Date.now();
+    layers.push({ id, type: 'image', name: file.name, img, x: 256, y: 220, size: 130, rot: 0 });
+    activeLayerId = id;
+    renderLayerList(); rebuildTexture();
+  };
+  img.src = URL.createObjectURL(file);
+}
+function uploadBaseTex(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => { baseImage = img; rebuildTexture(); };
+  img.src = URL.createObjectURL(file);
+}
+function flipUVVertical() {
+  state.verts.forEach(v => { v.v = 1.0 - v.v; });
+  rebuildTexture();
+}
+function flipUVHorizontal() {
+  state.verts.forEach(v => { v.u = 1.0 - v.u; });
+  rebuildTexture();
+  setStatus('UV U (Kiri/Kanan) dibalik.');
+}
+function mirrorMeshX() {
+  const SWAP_LR = { 8:13, 13:8, 9:14, 14:9, 10:15, 15:10, 11:16, 16:11, 12:17, 17:12, 18:22, 22:18, 19:23, 23:19, 20:24, 24:20, 21:25, 25:21 };
+  state.verts.forEach(v => {
+    v.x = -v.x;
+    if (v.bones) v.bones = v.bones.map(b => SWAP_LR[b] !== undefined ? SWAP_LR[b] : b);
+  });
+  state.tris.forEach(t => { const tmp = t[1]; t[1] = t[2]; t[2] = tmp; });
+  rebuildTexture();
+  setStatus('Mesh 3D di-mirror Kiri/Kanan.');
+}
+
+const uvCanvas = document.getElementById('uvCanvas');
+let uvDrag = false;
+uvCanvas.addEventListener('pointerdown', e => {
+  const rect = uvCanvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (512 / rect.width);
+  const y = (e.clientY - rect.top) * (512 / rect.height);
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const l = layers[i];
+    if (Math.hypot(x - l.x, y - l.y) < l.size * 0.6) {
+      activeLayerId = l.id; uvDrag = true; renderLayerList(); drawUVPreview(); return;
+    }
+  }
+});
+uvCanvas.addEventListener('pointermove', e => {
+  if (!uvDrag) return;
+  const act = layers.find(l => l.id === activeLayerId);
+  if (!act) return;
+  const rect = uvCanvas.getBoundingClientRect();
+  act.x = Math.max(0, Math.min(512, (e.clientX - rect.left) * (512 / rect.width)));
+  act.y = Math.max(0, Math.min(512, (e.clientY - rect.top) * (512 / rect.height)));
+  act.proj3d = null;
+  rebuildTexture();
+});
+window.addEventListener('pointerup', () => { uvDrag = false; cam.dragging = false; });
+
+// ==================== 3. CODEWALKER .YDD.XML & .OBJ & .YDD PARSER ====================
+function setStatus(msg, isWarn = false) {
+  const el = document.getElementById('rigStatus');
+  el.textContent = msg;
+  el.className = isWarn ? 'status-bar warn' : 'status-bar';
+}
+
+function resetTransformSliders() {
+  state.scale = 1.0;
+  state.offY = 0.0;
+  document.getElementById('meshScale').value = 100;
+  document.getElementById('meshOffY').value = 0;
+  document.getElementById('lblScale').textContent = '100%';
+  document.getElementById('lblOffY').textContent = '0.00';
+}
+
+async function handleMeshUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const name = file.name.toLowerCase();
+  try {
+    if (name.endsWith('.obj')) {
+      parseOBJ(await file.text(), file.name);
+    } else if (name.endsWith('.xml')) {
+      parseYDDXML(await file.text(), file.name);
+    } else if (name.endsWith('.ydd')) {
+      await parseBinaryYDD(await file.arrayBuffer(), file.name);
+    }
+  } catch (err) {
+    setStatus(`Gagal membaca ${file.name}: ${err.message}`, true);
+  }
+}
+
+// Kamus BoneTag resmi GTA V (EPedBoneId) -> ID tulang standar studio (0..25)
+const EPED_BONETAG_TO_STD = {
+  0: 0, 11816: 0, 0x2E28: 0,      // SKEL_ROOT / SKEL_Pelvis
+  57597: 1, 0xE0FD: 1,             // SKEL_Spine_Root
+  23553: 2, 0x5C01: 2,             // SKEL_Spine0
+  24816: 3, 0x60F0: 3,             // SKEL_Spine1
+  24817: 4, 0x60F1: 4,             // SKEL_Spine2
+  24818: 5, 0x60F2: 5,             // SKEL_Spine3
+  39317: 6, 0x9995: 6,             // SKEL_Neck_1
+  31086: 7, 0x796E: 7,             // SKEL_Head
+  64729: 8, 0xFCD9: 8,             // SKEL_L_Clavicle
+  45509: 9, 0xB1C5: 9,             // SKEL_L_UpperArm
+  61163: 10, 0xEEEB: 10,           // SKEL_L_Forearm
+  18905: 11, 0x49D9: 11,           // SKEL_L_Hand
+  5232: 12, 0x1470: 12, 61007: 10, // RB_L_ArmRoll / RB_L_ForeArmRoll
+  10706: 13, 0x29D2: 13,           // SKEL_R_Clavicle
+  40269: 14, 0x9D4D: 14,           // SKEL_R_UpperArm
+  28252: 15, 0x6E5C: 15,           // SKEL_R_Forearm
+  57005: 16, 0xDEAD: 16,           // SKEL_R_Hand
+  37119: 17, 0x90FF: 17, 43810: 15,// RB_R_ArmRoll / RB_R_ForeArmRoll
+  58271: 18, 0xE39F: 18,           // SKEL_L_Thigh
+  63931: 19, 0xF9BB: 19,           // SKEL_L_Calf
+  14201: 20, 0x3779: 20,           // SKEL_L_Foot
+  23639: 21, 0x5C57: 21,           // RB_L_ThighRoll
+  51826: 22, 0xCA72: 22,           // SKEL_R_Thigh
+  36864: 23, 0x9000: 23,           // SKEL_R_Calf
+  52301: 24, 0xCC4D: 24,           // SKEL_R_Foot
+  6442: 25, 0x192A: 25             // RB_R_ThighRoll
+};
+
+// Memetakan indeks BoneIDs lokal tiap geometry ke tulang studio (0..25)
+// Mendukung 3 mode otomatis: (1) XML <Skeleton>, (2) BoneTag EPedBoneId (>200), (3) Spatial Centroid Matching
+function resolveGeometryBonePalette(geomVerts, rawBonePairs, bonePalette, xmlBones) {
+  const isTagMode = bonePalette.some(id => id > 256);
+  const localToStd = {};
+
+  if (xmlBones && xmlBones.length > 0) {
+    for (let li = 0; li < bonePalette.length; li++) {
+      const skelIdx = bonePalette[li];
+      if (xmlBones[skelIdx] !== undefined) localToStd[li] = xmlBones[skelIdx];
+    }
+  } else if (isTagMode) {
+    for (let li = 0; li < bonePalette.length; li++) {
+      const tag = bonePalette[li];
+      if (EPED_BONETAG_TO_STD[tag] !== undefined) localToStd[li] = EPED_BONETAG_TO_STD[tag];
+    }
+  }
+
+  // Untuk localBoneIdx yang belum terpetakan (umum pada .ydd / .ydd.xml tanpa <Skeleton>),
+  // hitung centroid berbobot dari vertex yang diikatnya lalu cocokkan ke segmen tulang terdekat
+  const acc = {};
+  for (let i = 0; i < geomVerts.length; i++) {
+    const v = geomVerts[i];
+    const pair = rawBonePairs[i];
+    if (!pair) continue;
+    for (let k = 0; k < 4; k++) {
+      const w = pair.weights[k];
+      const li = pair.bones[k];
+      if (w <= 0.01 || localToStd[li] !== undefined) continue;
+      if (!acc[li]) acc[li] = { wx: 0, wy: 0, wz: 0, wsum: 0 };
+      acc[li].wx += v.x * w;
+      acc[li].wy += v.y * w;
+      acc[li].wz += v.z * w;
+      acc[li].wsum += w;
+    }
+  }
+
+  let minY = 1e9;
+  for (let i = 0; i < geomVerts.length; i++) {
+    if (geomVerts[i].y < minY) minY = geomVerts[i].y;
+  }
+  const yShift = minY > 0.45 ? -0.96 : 0;
+
+  Object.keys(acc).forEach(liStr => {
+    const li = Number(liStr);
+    const c = acc[li];
+    if (c.wsum <= 0) { localToStd[li] = 4; return; }
+    const cx = c.wx / c.wsum;
+    const cy = (c.wy / c.wsum) + yShift;
+    const cz = c.wz / c.wsum;
+
+    let bestId = 4, bestScore = 1e9;
+    for (let bIdx = 0; bIdx < BONE_DEFS.length; bIdx++) {
+      const b = BONE_DEFS[bIdx];
+      const isRoll = (b.id === 12 || b.id === 17 || b.id === 21 || b.id === 25);
+      const p = b.parent >= 0 ? BONE_DEFS[b.parent] : b;
+      let d = distToSegment(cx, cy, cz, p.pos[0], p.pos[1], p.pos[2], b.pos[0], b.pos[1], b.pos[2]);
+      if (isRoll) d *= 1.35;
+      if (Math.abs(cx) > 0.14 && Math.abs(b.pos[0]) > 0.04 && Math.sign(cx) !== Math.sign(b.pos[0])) d *= 5.0;
+      const isArm = (b.id >= 9 && b.id <= 12) || (b.id >= 14 && b.id <= 17);
+      if (isArm && Math.abs(cx) < 0.15) d *= 3.5;
+      if (d < bestScore) { bestScore = d; bestId = b.id; }
+    }
+    localToStd[li] = bestId;
+  });
+
+  for (let i = 0; i < geomVerts.length; i++) {
+    const pair = rawBonePairs[i];
+    if (!pair) continue;
+    geomVerts[i].bones = pair.bones.map(li => localToStd[li] !== undefined ? localToStd[li] : 4);
+    geomVerts[i].weights = pair.weights;
+  }
+}
+
+function parseYDDXML(xmlStr, fname) {
+  const doc = new DOMParser().parseFromString(xmlStr, 'text/xml');
+
+  const xmlBones = [];
+  doc.querySelectorAll('Skeleton > Bones > Item').forEach((item, idx) => {
+    const bName = item.querySelector('Name')?.textContent?.trim() || `Bone_${idx}`;
+    xmlBones[idx] = mapBoneNameToStandardId(bName, idx);
+  });
+
+  let geomNodes = doc.querySelectorAll('DrawableModelsHigh > Item > Geometries > Item');
+  if (geomNodes.length === 0) geomNodes = doc.querySelectorAll('Geometries > Item');
+  const targetGeoms = geomNodes.length > 0 ? Array.from(geomNodes) : [doc];
+
+  const verts = [];
+  const tris = [];
+  let hasSkin = false;
+  let detectedUVCol = -1;
+
+  const CW_SEM_COUNTS = {
+    Position: 3, BlendWeights: 4, BlendIndices: 4, Normal: 3,
+    Colour0: 4, Colour1: 4,
+    TexCoord0: 2, TexCoord1: 2, TexCoord2: 2, TexCoord3: 2,
+    TexCoord4: 2, TexCoord5: 2, TexCoord6: 2, TexCoord7: 2,
+    Tangent: 4, Binormal: 4
+  };
+
+  targetGeoms.forEach(geom => {
+    // CodeWalker menulis <BoneIDs> (ID huruf besar), dukung juga <BoneIds>
+    const boneIdsEl = geom.querySelector('BoneIDs') || geom.querySelector('BoneIds');
+    const boneIdsText = boneIdsEl?.textContent?.trim() || '';
+    const bonePalette = boneIdsText ? boneIdsText.split(/\s+/).map(Number).filter(n => !Number.isNaN(n)) : [];
+
+    // Inspect <Layout> (format resmi CodeWalker: <Layout type="GTAV1"><Position /><BlendWeights />...</Layout>)
+    let posCol = 0, weightCol = -1, idxCol = -1, uvCol = -1;
+    let colCursor = 0;
+    const layoutEl = geom.querySelector('VertexBuffer > Layout');
+    const layoutItems = geom.querySelectorAll('VertexBuffer > Layout > Item');
+    if (layoutItems.length > 0) {
+      layoutItems.forEach(li => {
+        const sem = (li.querySelector('Name')?.textContent || li.getAttribute('name') || '').trim();
+        const fmt = (li.querySelector('Format')?.textContent || li.getAttribute('format') || '').trim();
+        let count = CW_SEM_COUNTS[sem] || 3;
+        if (fmt.includes('R32G32B32A32') || fmt.includes('R8G8B8A8')) count = 4;
+        else if (fmt.includes('R32G32B32')) count = 3;
+        else if (fmt.includes('R32G32') || fmt.includes('R16G16')) count = 2;
+        else if (fmt.includes('R32')) count = 1;
+        if (sem === 'Position') posCol = colCursor;
+        else if (sem === 'BlendWeights') weightCol = colCursor;
+        else if (sem === 'BlendIndices') idxCol = colCursor;
+        else if (sem === 'TexCoord0' || (sem === 'TexCoord' && uvCol === -1)) uvCol = colCursor;
+        colCursor += count;
+      });
+    } else if (layoutEl) {
+      Array.from(layoutEl.children).forEach(child => {
+        const sem = child.tagName;
+        const count = CW_SEM_COUNTS[sem] || 2;
+        if (sem === 'Position') posCol = colCursor;
+        else if (sem === 'BlendWeights') weightCol = colCursor;
+        else if (sem === 'BlendIndices') idxCol = colCursor;
+        else if (sem === 'TexCoord0' && uvCol === -1) uvCol = colCursor;
+        colCursor += count;
+      });
+    }
+
+    const vbData = geom.querySelector('VertexBuffer > Data')?.textContent?.trim();
+    const ibData = geom.querySelector('IndexBuffer > Data')?.textContent?.trim();
+    if (!vbData || !ibData) return;
+
+    const baseVertOffset = verts.length;
+    const geomVerts = [];
+    const rawBonePairs = [];
+    const rows = vbData.split(/\r?\n/);
+
+    rows.forEach(row => {
+      const nums = row.trim().split(/\s+/).map(Number).filter(n => !Number.isNaN(n));
+      if (nums.length < 5) return;
+
+      let uCol = uvCol;
+      let wCol = weightCol;
+      let bCol = idxCol;
+      if (uCol < 0) {
+        // Fallback standar CodeWalker GTAV1 Ped:
+        // 0..2 Pos(3), 3..6 BlendWeights(4), 7..10 BlendIndices(4), 11..13 Normal(3), 14..17 Colour0(4), 18..19 TexCoord0(2)
+        if (nums.length >= 20) { wCol = 3; bCol = 7; uCol = 18; }
+        else if (nums.length >= 16) { wCol = 3; bCol = 7; uCol = 14; }
+        else if (nums.length >= 8) { uCol = 6; }
+        else { uCol = Math.max(0, nums.length - 2); }
+      }
+      detectedUVCol = uCol;
+
+      let rawPair = null;
+      if (wCol >= 0 && bCol >= 0 && nums.length > Math.max(wCol, bCol) + 3) {
+        const rawW = [nums[wCol], nums[wCol + 1], nums[wCol + 2], nums[wCol + 3]];
+        const rawB = [nums[bCol], nums[bCol + 1], nums[bCol + 2], nums[bCol + 3]];
+        const sumW = rawW[0] + rawW[1] + rawW[2] + rawW[3];
+        if (sumW > 0) {
+          rawPair = { bones: rawB, weights: rawW.map(w => w / sumW) };
+          hasSkin = true;
+        }
+      }
+      rawBonePairs.push(rawPair);
+
+      const rawU = nums[uCol] !== undefined ? nums[uCol] : 0.5;
+      const rawV = nums[uCol + 1] !== undefined ? nums[uCol + 1] : 0.5;
+
+      geomVerts.push({
+        x: nums[posCol] || 0,
+        y: nums[posCol + 2] || 0,    // GTA Z -> Viewport Up Y
+        z: -(nums[posCol + 1] || 0), // GTA -Y (Front) -> Viewport +Z (Faces Front Camera)
+        u: rawU,
+        v: rawV,
+        bones: [4, 0, 0, 0],
+        weights: [1, 0, 0, 0]
+      });
+    });
+
+    if (hasSkin && geomVerts.length > 0) {
+      resolveGeometryBonePalette(geomVerts, rawBonePairs, bonePalette, xmlBones);
+    }
+
+    geomVerts.forEach(v => verts.push(v));
+    const ids = ibData.split(/\s+/).map(Number).filter(n => !Number.isNaN(n));
+    for (let i = 0; i + 2 < ids.length; i += 3) {
+      tris.push([baseVertOffset + ids[i], baseVertOffset + ids[i + 1], baseVertOffset + ids[i + 2]]);
+    }
+  });
+
+  if (verts.length > 0 && tris.length > 0) {
+    state.verts = verts;
+    state.tris = tris;
+    state.meshName = fname;
+    state.hasOriginalWeights = hasSkin;
+    document.getElementById('statVerts').textContent = verts.length.toLocaleString();
+    document.getElementById('statTris').textContent = tris.length.toLocaleString();
+    document.getElementById('hudInfo').querySelector('b').textContent = `● ${fname} (CodeWalker XML)`;
+    resetTransformSliders();
+    let minY = 1e9;
+    verts.forEach(v => { if (v.y < minY) minY = v.y; });
+    if (minY > 0.45) {
+      state.offY = -0.96;
+      document.getElementById('meshOffY').value = -0.96;
+      document.getElementById('lblOffY').textContent = '-0.96';
+    }
+    if (!hasSkin) runAutoRig(false);
+    else document.getElementById('statRigMode').textContent = 'Original GTA V BoneIDs + FK Active';
+    rebuildTexture();
+    setStatus(`Sukses memuat ${fname}: ${verts.length.toLocaleString()} verts, UV kolom #${detectedUVCol}, & BoneIDs asli GTA V.`);
+  } else {
+    setStatus(`Tidak ditemukan data VertexBuffer/IndexBuffer valid di ${fname}.`, true);
+  }
+}
+
+async function inflateRawOrZlib(u8) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('Browser tidak mendukung DecompressionStream');
+  for (const fmt of ['deflate-raw', 'deflate']) {
+    try {
+      const ds = new DecompressionStream(fmt);
+      const writer = ds.writable.getWriter();
+      writer.write(u8);
+      writer.close();
+      const out = await new Response(ds.readable).arrayBuffer();
+      if (out.byteLength > 64) return new Uint8Array(out);
+    } catch (_) {}
+  }
+  throw new Error('Header RSC7 terenkripsi (FiveM Escrow) atau format tidak valid');
+}
+
+function getRSC7Size(flags) {
+  const s0 = ((flags >> 27) & 0x1) << 0, s1 = ((flags >> 26) & 0x1) << 1, s2 = ((flags >> 25) & 0x1) << 2;
+  const s3 = ((flags >> 24) & 0x1) << 3, s4 = ((flags >> 17) & 0x7F) << 4, s5 = ((flags >> 11) & 0x3F) << 5;
+  const s6 = ((flags >> 7) & 0xF) << 6, s7 = ((flags >> 5) & 0x3) << 7, s8 = ((flags >> 4) & 0x1) << 8;
+  return (0x2000 << (flags & 0xF)) * (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8);
+}
+
+let sysSizeGlobal = 0;
+function readPtr(dv, off) {
+  if (off < 0 || off + 8 > dv.byteLength) return -1;
+  const lo = dv.getUint32(off, true);
+  const hi = dv.getUint32(off + 4, true);
+  const seg = hi >>> 28;
+  const addr = lo & 0x0FFFFFFF;
+  if (seg === 5) return addr;
+  if (seg === 6) return sysSizeGlobal + addr;
+  return -1;
+}
+
+function float16ToFloat32(h) {
+  const s = (h & 0x8000) >> 15;
+  const e = (h & 0x7C00) >> 10;
+  const f = h & 0x03FF;
+  if (e === 0) return (s ? -1 : 1) * Math.pow(2, -14) * (f / 1024);
+  if (e === 31) return f ? NaN : (s ? -Infinity : Infinity);
+  return (s ? -1 : 1) * Math.pow(2, e - 15) * (1 + f / 1024);
+}
+
+async function parseBinaryYDD(arrayBuf, fname) {
+  const dv = new DataView(arrayBuf);
+  if (dv.byteLength < 32 || dv.getUint32(0, true) !== 0x37435352) {
+    setStatus(`File ${fname} terenkripsi (FiveM Asset Escrow). Export ke .YDD.XML lewat CodeWalker terlebih dahulu.`, true);
+    return;
+  }
+  const version = dv.getUint32(4, true);
+  sysSizeGlobal = getRSC7Size(dv.getUint32(8, true));
+  const raw = await inflateRawOrZlib(new Uint8Array(arrayBuf, 16));
+  const rdv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+
+  // Ukuran byte tiap VertexComponentType (nibble 4-bit pada VertexDeclaration.Types)
+  const VCT_SIZE = [0, 2, 4, 6, 8, 4, 8, 12, 16, 4, 4, 0, 0, 0, 0, 0];
+  const verts = [], tris = [];
+  let hasSkin = false;
+  const seenVB = new Set();
+  const limit = Math.min(sysSizeGlobal || raw.length, raw.length - 120);
+
+  for (let off = 0; off < limit; off += 8) {
+    const vbPtr = readPtr(rdv, off + 24);
+    const ibPtr = readPtr(rdv, off + 56);
+    if (vbPtr <= 0 || ibPtr <= 0 || vbPtr + 56 > raw.length || ibPtr + 24 > raw.length) continue;
+    if (seenVB.has(vbPtr)) continue;
+
+    // DrawableGeometry resmi: IndicesCount(+88), TrianglesCount(+92), VerticesCount(+96), BoneIdsPtr(+104), VertexStride(+112), BoneIdsCount(+114)
+    const idxCount = rdv.getUint32(off + 88, true);
+    const vtxCount = rdv.getUint16(off + 96, true);
+    const boneIdsPtr = readPtr(rdv, off + 104);
+    const strideGeom = rdv.getUint16(off + 112, true);
+    const boneIdsCount = rdv.getUint16(off + 114, true);
+    if (vtxCount < 12 || vtxCount > 65000 || idxCount < 12 || idxCount > 300000 || idxCount % 3 !== 0) continue;
+
+    // VertexBuffer resmi: Stride(+8), DataPtr1(+16), VertexCount(+24), InfoPtr(+48)
+    const vbStride = rdv.getUint16(vbPtr + 8, true);
+    const vbDataOff = readPtr(rdv, vbPtr + 16);
+    const vbCountCheck = rdv.getUint32(vbPtr + 24, true);
+    const infoPtr = readPtr(rdv, vbPtr + 48);
+    const ibCountCheck = rdv.getUint32(ibPtr + 8, true);
+    const ibDataOff = readPtr(rdv, ibPtr + 16);
+
+    const stride = vbStride || strideGeom;
+    if (stride < 16 || stride > 128) continue;
+    if (vbCountCheck !== vtxCount || ibCountCheck !== idxCount || vbDataOff <= 0 || ibDataOff <= 0) continue;
+    if (vbDataOff + vtxCount * stride > raw.length || ibDataOff + idxCount * 2 > raw.length) continue;
+
+    // Baca VertexDeclaration untuk mencari offset eksak Position(0), BlendWeights(1), BlendIndices(2), TexCoord0(6)
+    let posOff = 0, wOff = -1, bOff = -1, uvOff = stride >= 44 ? 36 : stride - 8, uvIsHalf = false;
+    if (infoPtr > 0 && infoPtr + 16 <= raw.length) {
+      const typesLo = rdv.getUint32(infoPtr, true);
+      const typesHi = rdv.getUint32(infoPtr + 4, true);
+      const vdFlags = rdv.getUint32(infoPtr + 12, true);
+      let cursor = 0;
+      for (let k = 0; k < 16; k++) {
+        if (((vdFlags >> k) & 1) === 0) continue;
+        const ct = k < 8 ? ((typesLo >>> (k * 4)) & 0xF) : ((typesHi >>> ((k - 8) * 4)) & 0xF);
+        // Pada GTAV1 (Types=0x7755555555996996): nibble 6 = Float3 (12B), 5 = Float2 (8B), 7 = Float4 (16B), 9 = Colour/UByte4 (4B)
+        // Namun pada enum VertexComponentType lain: Half2 = 2 (4B). Cek ukuran berdasarkan stride bila perlu:
+        let sz = 4;
+        if (k === 0 || k === 3) sz = 12;
+        else if (k === 1 || k === 2 || k === 4 || k === 5) sz = 4;
+        else if (k >= 6 && k <= 13) sz = (ct === 1 || ct === 2) ? 4 : 8;
+        else if (k >= 14) sz = 16;
+        else sz = VCT_SIZE[ct] || 4;
+
+        if (k === 0) posOff = cursor;
+        else if (k === 1) wOff = cursor;
+        else if (k === 2) bOff = cursor;
+        else if (k === 6) { uvOff = cursor; uvIsHalf = (sz === 4); }
+        cursor += sz;
+      }
+      if (cursor !== stride) {
+        // Fallback aman jika deklarasi non-standar
+        uvOff = stride >= 44 ? 36 : Math.max(12, stride - 8);
+        uvIsHalf = false;
+      }
+    }
+
+    const bonePalette = [];
+    if (boneIdsPtr > 0 && boneIdsCount > 0 && boneIdsCount < 256 && boneIdsPtr + boneIdsCount * 2 <= raw.length) {
+      for (let bi = 0; bi < boneIdsCount; bi++) bonePalette.push(rdv.getUint16(boneIdsPtr + bi * 2, true));
+    }
+
+    const geomVerts = [], rawBonePairs = [];
+    let validCoords = true;
+    for (let i = 0; i < vtxCount; i++) {
+      const vo = vbDataOff + i * stride;
+      const gx = rdv.getFloat32(vo + posOff, true);
+      const gy = rdv.getFloat32(vo + posOff + 4, true);
+      const gz = rdv.getFloat32(vo + posOff + 8, true);
+      const u = uvIsHalf ? float16ToFloat32(rdv.getUint16(vo + uvOff, true)) : rdv.getFloat32(vo + uvOff, true);
+      const v = uvIsHalf ? float16ToFloat32(rdv.getUint16(vo + uvOff + 2, true)) : rdv.getFloat32(vo + uvOff + 4, true);
+      if (!Number.isFinite(gx) || !Number.isFinite(gy) || !Number.isFinite(gz) || Math.abs(gx) > 50 || Math.abs(gz) > 50) {
+        validCoords = false; break;
+      }
+      let rawPair = null;
+      if (wOff >= 0 && bOff >= 0) {
+        const w0 = rdv.getUint8(vo + wOff), w1 = rdv.getUint8(vo + wOff + 1), w2 = rdv.getUint8(vo + wOff + 2), w3 = rdv.getUint8(vo + wOff + 3);
+        const sumW = w0 + w1 + w2 + w3;
+        if (sumW > 0) {
+          rawPair = {
+            bones: [rdv.getUint8(vo + bOff), rdv.getUint8(vo + bOff + 1), rdv.getUint8(vo + bOff + 2), rdv.getUint8(vo + bOff + 3)],
+            weights: [w0 / sumW, w1 / sumW, w2 / sumW, w3 / sumW]
+          };
+          hasSkin = true;
+        }
+      }
+      rawBonePairs.push(rawPair);
+      geomVerts.push({
+        x: gx, y: gz, z: -gy,
+        u: Number.isFinite(u) ? u : 0.5,
+        v: Number.isFinite(v) ? v : 0.5,
+        bones: [4, 0, 0, 0], weights: [1, 0, 0, 0]
+      });
+    }
+    if (!validCoords) continue;
+
+    seenVB.add(vbPtr);
+    if (hasSkin && geomVerts.length > 0) {
+      resolveGeometryBonePalette(geomVerts, rawBonePairs, bonePalette, null);
+    }
+    const baseV = verts.length;
+    geomVerts.forEach(v => verts.push(v));
+
+    for (let i = 0; i < idxCount; i += 3) {
+      const i0 = rdv.getUint16(ibDataOff + i * 2, true);
+      const i1 = rdv.getUint16(ibDataOff + (i + 1) * 2, true);
+      const i2 = rdv.getUint16(ibDataOff + (i + 2) * 2, true);
+      if (i0 < vtxCount && i1 < vtxCount && i2 < vtxCount) tris.push([baseV + i0, baseV + i1, baseV + i2]);
+    }
+  }
+
+  if (verts.length > 0 && tris.length > 0) {
+    state.verts = verts; state.tris = tris; state.meshName = fname; state.hasOriginalWeights = hasSkin;
+    document.getElementById('statVerts').textContent = verts.length.toLocaleString();
+    document.getElementById('statTris').textContent = tris.length.toLocaleString();
+    document.getElementById('hudInfo').querySelector('b').textContent = `● ${fname} (RSC7 v${version})`;
+    resetTransformSliders();
+    let minY = 1e9;
+    verts.forEach(v => { if (v.y < minY) minY = v.y; });
+    if (minY > 0.45) {
+      state.offY = -0.96;
+      document.getElementById('meshOffY').value = -0.96;
+      document.getElementById('lblOffY').textContent = '-0.96';
+    }
+    if (!hasSkin) runAutoRig(false);
+    else document.getElementById('statRigMode').textContent = 'Original GTA V BoneIDs (RSC7) + FK';
+    rebuildTexture();
+    setStatus(`Sukses memuat biner ${fname} (v${version}): ${verts.length.toLocaleString()} verts & UV/Skinning RSC7.`);
+  } else {
+    setStatus(`Tidak dapat mengekstrak mesh dari ${fname}. Export ke .YDD.XML di CodeWalker lalu import ke sini.`, true);
+  }
+}
+
+function parseOBJ(txt, fname) {
+  const pos = [], uvs = [], verts = [], tris = [];
+  txt.split(/\r?\n/).forEach(line => {
+    const p = line.trim().split(/\s+/);
+    if (p[0] === 'v') pos.push([parseFloat(p[1])||0, parseFloat(p[2])||0, parseFloat(p[3])||0]);
+    else if (p[0] === 'vt') uvs.push([parseFloat(p[1])||0, 1 - (parseFloat(p[2])||0)]);
+    else if (p[0] === 'f' && p.length >= 4) {
+      const idx = [];
+      for (let i = 1; i < p.length; i++) {
+        const sp = p[i].split('/');
+        const vi = parseInt(sp[0], 10) - 1;
+        const ti = sp[1] ? parseInt(sp[1], 10) - 1 : -1;
+        const vPos = pos[vi] || [0, 0, 0];
+        const vUv = uvs[ti] || [0.5, 0.5];
+        idx.push(verts.length);
+        verts.push({ x: vPos[0], y: vPos[1], z: vPos[2], u: vUv[0], v: vUv[1], bones: [0,0,0,0], weights: [1,0,0,0] });
+      }
+      for (let i = 1; i < idx.length - 1; i++) tris.push([idx[0], idx[i], idx[i+1]]);
+    }
+  });
+  if (verts.length > 0 && tris.length > 0) {
+    state.verts = verts; state.tris = tris; state.meshName = fname; state.hasOriginalWeights = false;
+    document.getElementById('statVerts').textContent = verts.length.toLocaleString();
+    document.getElementById('statTris').textContent = tris.length.toLocaleString();
+    document.getElementById('hudInfo').querySelector('b').textContent = `● ${fname} (OBJ)`;
+    resetTransformSliders();
+    runAutoRig(false);
+    rebuildTexture();
+  }
+}
+
+// ==================== 4. PRESETS & CAPSULE AUTO-RIGGER ====================
+function buildCylinderPart(verts, tris, y0, y1, rTop, rBot, segs, rings, xOff = 0, zScale = 0.68) {
+  const start = verts.length;
+  for (let r = 0; r <= rings; r++) {
+    const t = r / rings;
+    const y = y0 + (y1 - y0) * t;
+    const rad = rBot + (rTop - rBot) * t;
+    for (let s = 0; s <= segs; s++) {
+      const a = (s / segs) * Math.PI * 2;
+      verts.push({
+        x: xOff + Math.sin(a) * rad, y, z: Math.cos(a) * rad * zScale,
+        u: Math.min(0.99, Math.max(0.01, (s / segs) * 0.95)),
+        v: Math.min(0.99, Math.max(0.01, 1 - t * 0.9)),
+        bones: [0, 0, 0, 0], weights: [1, 0, 0, 0]
+      });
+    }
+  }
+  const stride = segs + 1;
+  for (let r = 0; r < rings; r++) {
+    for (let s = 0; s < segs; s++) {
+      const i0 = start + r * stride + s;
+      tris.push([i0, i0 + stride, i0 + 1], [i0 + 1, i0 + stride, i0 + stride + 1]);
+    }
+  }
+}
+
+function buildSleeve(verts, tris, side, lenRatio = 1.0) {
+  const start = verts.length;
+  const rings = 8, segs = 12;
+  const p0 = [side * 0.175, 0.50, 0.00];
+  const p1 = [side * (0.175 + 0.245 * lenRatio), 0.50 - 0.43 * lenRatio, 0.04 * lenRatio];
+  for (let r = 0; r <= rings; r++) {
+    const t = r / rings;
+    const cx = p0[0] + (p1[0] - p0[0]) * t;
+    const cy = p0[1] + (p1[1] - p0[1]) * t;
+    const cz = p0[2] + (p1[2] - p0[2]) * t;
+    const rad = 0.075 * (1 - t * 0.22);
+    for (let s = 0; s <= segs; s++) {
+      const a = (s / segs) * Math.PI * 2;
+      verts.push({
+        x: cx + Math.cos(a) * rad * 0.65, y: cy + Math.sin(a) * rad * 0.4, z: cz + Math.cos(a) * rad,
+        u: 0.05 + (s / segs) * 0.2, v: 0.15 + t * 0.7,
+        bones: [0, 0, 0, 0], weights: [1, 0, 0, 0]
+      });
+    }
+  }
+  const stride = segs + 1;
+  for (let r = 0; r < rings; r++) {
+    for (let s = 0; s < segs; s++) {
+      const i0 = start + r * stride + s;
+      tris.push([i0, i0 + stride, i0 + 1], [i0 + 1, i0 + stride, i0 + stride + 1]);
+    }
+  }
+}
+
+function loadPreset(type, btn) {
+  state.preset = type;
+  state.hasOriginalWeights = false;
+  if (btn) {
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const v = [], t = [];
+  const fScale = document.getElementById('pedType').value === 'mp_f_freemode_01' ? 0.92 : 1.0;
+
+  if (type === 'pants') {
+    state.meshName = 'lowr_001_u (Cargo Pants)';
+    buildCylinderPart(v, t, -0.05, 0.04, 0.175 * fScale, 0.185 * fScale, 18, 4, 0, 0.70);
+    buildCylinderPart(v, t, -0.84, -0.04, 0.095 * fScale, 0.075 * fScale, 14, 10, 0.098 * fScale, 0.95);
+    buildCylinderPart(v, t, -0.84, -0.04, 0.095 * fScale, 0.075 * fScale, 14, 10, -0.098 * fScale, 0.95);
+  } else {
+    state.meshName = type === 'hoodie' ? 'jbib_001_u (Hoodie Zippered)' : type === 'tee' ? 'jbib_004_u (Kaos Oversize)' : 'task_002_u (Tactical Vest)';
+    const rChest = (type === 'vest' ? 0.20 : 0.185) * fScale;
+    buildCylinderPart(v, t, 0.01, 0.55 * fScale, rChest, 0.175 * fScale, 22, 12, 0, 0.66);
+    if (type !== 'vest') {
+      buildSleeve(v, t, 1, type === 'hoodie' ? 1.0 : 0.48);
+      buildSleeve(v, t, -1, type === 'hoodie' ? 1.0 : 0.48);
+    }
+  }
+
+  state.verts = v; state.tris = t;
+  document.getElementById('statVerts').textContent = v.length.toLocaleString();
+  document.getElementById('statTris').textContent = t.length.toLocaleString();
+  document.getElementById('hudInfo').querySelector('b').textContent = '● ' + state.meshName;
+  resetTransformSliders();
+  runAutoRig(false);
+  rebuildTexture();
+}
+
+function updateTransform() {
+  state.scale = Number(document.getElementById('meshScale').value) / 100;
+  state.offY = Number(document.getElementById('meshOffY').value);
+  document.getElementById('lblScale').textContent = Math.round(state.scale * 100) + '%';
+  document.getElementById('lblOffY').textContent = state.offY.toFixed(2);
+  if (!state.hasOriginalWeights) runAutoRig(false);
+}
+
+function distToSegment(px, py, pz, ax, ay, az, bx, by, bz) {
+  const abx = bx - ax, aby = by - ay, abz = bz - az;
+  const apx = px - ax, apy = py - ay, apz = pz - az;
+  const lenSq = abx * abx + aby * aby + abz * abz;
+  const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, (apx * abx + apy * aby + apz * abz) / lenSq)) : 0;
+  return Math.hypot(px - (ax + abx * t), py - (ay + aby * t), pz - (az + abz * t));
+}
+
+function runAutoRig(forceOverwrite = true) {
+  if (!forceOverwrite && state.hasOriginalWeights) return;
+  state.hasOriginalWeights = false;
+
+  state.verts.forEach(vert => {
+    const vx = vert.x * state.scale;
+    const vy = vert.y * state.scale + state.offY;
+    const vz = vert.z * state.scale;
+
+    const scored = BONE_DEFS.map(b => {
+      const parent = b.parent >= 0 ? BONE_DEFS[b.parent] : b;
+      const d = distToSegment(vx, vy, vz, parent.pos[0], parent.pos[1], parent.pos[2], b.pos[0], b.pos[1], b.pos[2]);
+      const isArmBone = (b.id >= 9 && b.id <= 12) || (b.id >= 14 && b.id <= 17);
+      const torsoPenalty = (isArmBone && Math.abs(vx) < 0.165) ? 6.0 : 1.0;
+      const sidePenalty = (Math.abs(vx) > 0.18 && Math.sign(vx) !== Math.sign(b.pos[0]) && Math.abs(b.pos[0]) > 0.05) ? 8.0 : 1.0;
+      return { id: b.id, w: 1 / Math.pow(d * torsoPenalty * sidePenalty + 0.012, 3.0) };
+    }).sort((a, b) => b.w - a.w).slice(0, 4);
+
+    const sum = scored.reduce((acc, s) => acc + s.w, 0) || 1;
+    vert.bones = scored.map(s => s.id);
+    vert.weights = scored.map(s => s.w / sum);
+  });
+
+  document.getElementById('statRigMode').textContent = '4-Bone Capsule Auto-Rig + FK';
+  setStatus(`Auto-Rig Selesai: ${state.verts.length.toLocaleString()} vertices diikat ke 26 tulang GTA V.`);
+}
+
+// ==================== 5. HIERARCHICAL FORWARD KINEMATICS (FK) SKINNING ====================
+function mat3FromEuler(rx, ry, rz) {
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  // R = Rz * Ry * Rx
+  return [
+    cy * cz, cz * sx * sy - cx * sz, cx * cz * sy + sx * sz,
+    cy * sz, cx * cz + sx * sy * sz, cx * sy * sz - cz * sx,
+    -sy,     cy * sx,                cx * cy
+  ];
+}
+function mat3Mul(a, b) {
+  return [
+    a[0]*b[0]+a[1]*b[3]+a[2]*b[6], a[0]*b[1]+a[1]*b[4]+a[2]*b[7], a[0]*b[2]+a[1]*b[5]+a[2]*b[8],
+    a[3]*b[0]+a[4]*b[3]+a[5]*b[6], a[3]*b[1]+a[4]*b[4]+a[5]*b[7], a[3]*b[2]+a[4]*b[5]+a[5]*b[8],
+    a[6]*b[0]+a[7]*b[3]+a[8]*b[6], a[6]*b[1]+a[7]*b[4]+a[8]*b[7], a[6]*b[2]+a[7]*b[5]+a[8]*b[8]
+  ];
+}
+function mat3Transform(m, v) {
+  return [
+    m[0]*v[0] + m[1]*v[1] + m[2]*v[2],
+    m[3]*v[0] + m[4]*v[1] + m[5]*v[2],
+    m[6]*v[0] + m[7]*v[1] + m[8]*v[2]
+  ];
+}
+
+function getPosedBonesFK(timeSec) {
+  const anim = document.getElementById('animToggle').checked ? Math.sin(timeSec * 3.2) : 0.6;
+  const pose = state.pose;
+
+  // Local joint rotations [rx, ry, rz] per bone id
+  const localRot = BONE_DEFS.map(() => [0, 0, 0]);
+  if (pose === 'tpose') {
+    localRot[9]  = [0, 0, 0.92];
+    localRot[14] = [0, 0, -0.92];
+  } else if (pose === 'handsup') {
+    localRot[9]  = [0.2, 0, 2.35];
+    localRot[10] = [0.2, 0, 0.25];
+    localRot[14] = [0.2, 0, -2.35];
+    localRot[15] = [0.2, 0, -0.25];
+  } else if (pose === 'walk') {
+    localRot[9]  = [-anim * 0.45, 0, 0];
+    localRot[10] = [-Math.max(0, anim) * 0.35, 0, 0];
+    localRot[14] = [anim * 0.45, 0, 0];
+    localRot[15] = [-Math.max(0, -anim) * 0.35, 0, 0];
+    localRot[18] = [anim * 0.50, 0, 0];
+    localRot[19] = [-Math.max(0, -anim) * 0.55, 0, 0];
+    localRot[22] = [-anim * 0.50, 0, 0];
+    localRot[23] = [-Math.max(0, anim) * 0.55, 0, 0];
+  } else if (pose === 'moto') {
+    localRot[2]  = [0.12, 0, 0];
+    localRot[3]  = [0.12, 0, 0];
+    localRot[9]  = [-0.75, 0, 0.25];
+    localRot[10] = [-0.55, 0, 0];
+    localRot[14] = [-0.75, 0, -0.25];
+    localRot[15] = [-0.55, 0, 0];
+    localRot[18] = [-1.15, 0.15, 0];
+    localRot[19] = [1.35, 0, 0];
+    localRot[22] = [-1.15, -0.15, 0];
+    localRot[23] = [1.35, 0, 0];
+  }
+
+  // Compute Hierarchical World Position & 3x3 Rotation Matrix from Root -> Children
+  const worldBones = [];
+  for (let i = 0; i < BONE_DEFS.length; i++) {
+    const b = BONE_DEFS[i];
+    const lm = mat3FromEuler(localRot[i][0], localRot[i][1], localRot[i][2]);
+    if (b.parent < 0) {
+      worldBones[i] = { id: b.id, parent: -1, restPos: b.pos, pos: [...b.pos], mat: lm };
+    } else {
+      const p = worldBones[b.parent];
+      const pRest = BONE_DEFS[b.parent].pos;
+      const offset = [b.pos[0] - pRest[0], b.pos[1] - pRest[1], b.pos[2] - pRest[2]];
+      const accMat = mat3Mul(p.mat, lm);
+      const rotOff = mat3Transform(p.mat, offset);
+      worldBones[i] = {
+        id: b.id,
+        parent: b.parent,
+        restPos: b.pos,
+        pos: [p.pos[0] + rotOff[0], p.pos[1] + rotOff[1], p.pos[2] + rotOff[2]],
+        mat: accMat
+      };
+    }
+  }
+  return worldBones;
+}
+
+// ==================== 6. 3D VIEWPORT RENDERER ====================
+const view3d = document.getElementById('view3d');
+const ctx3d = view3d.getContext('2d');
+let lastSortedTris = [];
+let decal3DDragging = false;
+
+function resize3DCanvas() {
+  const wrap = document.getElementById('vpWrap');
+  if (!wrap) return;
+  const w = Math.max(300, Math.floor(wrap.clientWidth));
+  const h = Math.max(300, Math.floor(wrap.clientHeight));
+  if (view3d.width !== w || view3d.height !== h) {
+    view3d.width = w;
+    view3d.height = h;
+  }
+}
+window.addEventListener('resize', resize3DCanvas);
+
+function projectPoint(x, y, z, w, h) {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const rx = x * cy - z * sy;
+  const rz0 = x * sy + z * cy;
+  const ry = y * cp - rz0 * sp;
+  const rz = y * sp + rz0 * cp + cam.dist;
+  const safeZ = Math.max(0.25, rz);
+  const fov = Math.min(w, h) * 1.15;
+  return {
+    sx: w * 0.5 + ((rx + cam.panX) * fov) / safeZ,
+    sy: h * 0.55 - ((ry + cam.panY) * fov) / safeZ,
+    z: safeZ
+  };
+}
+
+function renderLoop(now) {
+  try {
+    resize3DCanvas();
+    const w = view3d.width, h = view3d.height;
+    if (w <= 0 || h <= 0) { requestAnimationFrame(renderLoop); return; }
+
+    if (state.spin) cam.yaw += 0.012;
+    ctx3d.clearRect(0, 0, w, h);
+
+    ctx3d.strokeStyle = 'rgba(8, 221, 175, 0.12)';
+    ctx3d.lineWidth = 1;
+    for (let g = -1.2; g <= 1.21; g += 0.3) {
+      const p1 = projectPoint(g, -0.88, -1.2, w, h), p2 = projectPoint(g, -0.88, 1.2, w, h);
+      const p3 = projectPoint(-1.2, -0.88, g, w, h), p4 = projectPoint(1.2, -0.88, g, w, h);
+      ctx3d.beginPath(); ctx3d.moveTo(p1.sx, p1.sy); ctx3d.lineTo(p2.sx, p2.sy); ctx3d.stroke();
+      ctx3d.beginPath(); ctx3d.moveTo(p3.sx, p3.sy); ctx3d.lineTo(p4.sx, p4.sy); ctx3d.stroke();
+    }
+
+    const posedBones = getPosedBonesFK(now * 0.001);
+
+    if (state.mannequin) {
+      ctx3d.strokeStyle = 'rgba(130, 175, 168, 0.32)';
+      ctx3d.lineWidth = 12;
+      ctx3d.lineCap = 'round';
+      posedBones.forEach(b => {
+        if (b.parent >= 0 && posedBones[b.parent]) {
+          const a = projectPoint(...posedBones[b.parent].pos, w, h);
+          const c = projectPoint(...b.pos, w, h);
+          ctx3d.beginPath(); ctx3d.moveTo(a.sx, a.sy); ctx3d.lineTo(c.sx, c.sy); ctx3d.stroke();
+        }
+      });
+      const head = projectPoint(...posedBones[7].pos, w, h);
+      ctx3d.fillStyle = 'rgba(130, 175, 168, 0.28)';
+      ctx3d.beginPath(); ctx3d.arc(head.sx, head.sy, Math.max(8, 30 / head.z), 0, Math.PI * 2); ctx3d.fill();
+    }
+
+    // Linear Blend Skinning (LBS) using Hierarchical Bone Transformations
+    const projVerts = state.verts.map(v => {
+      const vx = v.x * state.scale;
+      const vy = v.y * state.scale + state.offY;
+      const vz = v.z * state.scale;
+      let sx = 0, sy = 0, sz = 0;
+
+      for (let i = 0; i < 4; i++) {
+        const wt = v.weights[i] || 0;
+        if (wt <= 0) continue;
+        const b = posedBones[v.bones[i]] || posedBones[0];
+        const rel = [vx - b.restPos[0], vy - b.restPos[1], vz - b.restPos[2]];
+        const rotRel = mat3Transform(b.mat, rel);
+        sx += (b.pos[0] + rotRel[0]) * wt;
+        sy += (b.pos[1] + rotRel[1]) * wt;
+        sz += (b.pos[2] + rotRel[2]) * wt;
+      }
+
+      const p = projectPoint(sx, sy, sz, w, h);
+      return { sx: p.sx, sy: p.sy, z: p.z, u: v.u, v: v.v, rx: vx, ry: vy, rz: vz, b0: v.bones[0] || 0, topWeight: v.weights[0] || 0 };
+    });
+
+    const sortedTris = state.tris.map(t => {
+      const a = projVerts[t[0]], b = projVerts[t[1]], c = projVerts[t[2]];
+      if (!a || !b || !c) return null;
+      const cross2D = (b.sx - a.sx) * (c.sy - a.sy) - (b.sy - a.sy) * (c.sx - a.sx);
+      if (state.cull && cross2D >= 0) return null;
+      return { a, b, c, depth: (a.z + b.z + c.z) / 3 };
+    }).filter(Boolean).sort((p, q) => q.depth - p.depth);
+    lastSortedTris = sortedTris;
+    window._lastPosedBones = posedBones;
+
+    const tw = texCanvas.width, th = texCanvas.height;
+
+    sortedTris.forEach(tri => {
+      const { a, b, c } = tri;
+      ctx3d.save();
+      ctx3d.beginPath();
+      ctx3d.moveTo(a.sx, a.sy);
+      ctx3d.lineTo(b.sx, b.sy);
+      ctx3d.lineTo(c.sx, c.sy);
+      ctx3d.closePath();
+
+      if (state.heat) {
+        const hue = Math.round((1 - Math.min(1, a.topWeight)) * 240);
+        ctx3d.fillStyle = `hsl(${hue}, 90%, 50%)`;
+        ctx3d.fill();
+      } else {
+        const offU = Math.floor((a.u + b.u + c.u) / 3);
+        const offV = Math.floor((a.v + b.v + c.v) / 3);
+        const u0 = (a.u - offU) * tw, v0 = (a.v - offV) * th;
+        const u1 = (b.u - offU) * tw, v1 = (b.v - offV) * th;
+        const u2 = (c.u - offU) * tw, v2 = (c.v - offV) * th;
+        const denom = (u0 - u2) * (v1 - v2) - (u1 - u2) * (v0 - v2);
+        if (Math.abs(denom) > 0.001) {
+          ctx3d.clip();
+          const m11 = ((a.sx - c.sx) * (v1 - v2) - (b.sx - c.sx) * (v0 - v2)) / denom;
+          const m12 = ((a.sy - c.sy) * (v1 - v2) - (b.sy - c.sy) * (v0 - v2)) / denom;
+          const m21 = ((b.sx - c.sx) * (u0 - u2) - (a.sx - c.sx) * (u1 - u2)) / denom;
+          const m22 = ((b.sy - c.sy) * (u0 - u2) - (a.sy - c.sy) * (u1 - u2)) / denom;
+          const dx = c.sx - m11 * u2 - m21 * v2;
+          const dy = c.sy - m12 * u2 - m22 * v2;
+          if (Number.isFinite(m11) && Number.isFinite(m22) && Number.isFinite(dx)) {
+            ctx3d.setTransform(m11, m12, m21, m22, dx, dy);
+            ctx3d.drawImage(texCanvas, 0, 0);
+          }
+        } else {
+          ctx3d.fillStyle = document.getElementById('baseColor').value;
+          ctx3d.fill();
+        }
+      }
+      ctx3d.restore();
+
+      if (state.wire) {
+        ctx3d.strokeStyle = 'rgba(8, 221, 175, 0.35)';
+        ctx3d.lineWidth = 0.65;
+        ctx3d.beginPath();
+        ctx3d.moveTo(a.sx, a.sy); ctx3d.lineTo(b.sx, b.sy); ctx3d.lineTo(c.sx, c.sy); ctx3d.closePath();
+        ctx3d.stroke();
+      }
+    });
+
+    if (state.bones) {
+      posedBones.forEach(b => {
+        const p = projectPoint(...b.pos, w, h);
+        if (b.parent >= 0 && posedBones[b.parent]) {
+          const pp = projectPoint(...posedBones[b.parent].pos, w, h);
+          ctx3d.strokeStyle = '#08ddaf';
+          ctx3d.lineWidth = 2;
+          ctx3d.beginPath(); ctx3d.moveTo(pp.sx, pp.sy); ctx3d.lineTo(p.sx, p.sy); ctx3d.stroke();
+        }
+        ctx3d.fillStyle = '#00ffcc';
+        ctx3d.beginPath(); ctx3d.arc(p.sx, p.sy, 3.0, 0, Math.PI * 2); ctx3d.fill();
+      });
+    }
+  } catch (err) {
+    console.warn('Frame skipped safely:', err);
+  }
+  requestAnimationFrame(renderLoop);
+}
+
+// ==================== 7. CAMERA, 3D DECAL PICKER & EXPORTS ====================
+function pickUVOn3DMesh(mx, my) {
+  // Iterasi dari segitiga paling depan (akhir array sortedTris)
+  for (let i = lastSortedTris.length - 1; i >= 0; i--) {
+    const { a, b, c } = lastSortedTris[i];
+    const det = (b.sy - c.sy) * (a.sx - c.sx) + (c.sx - b.sx) * (a.sy - c.sy);
+    if (Math.abs(det) < 1e-4) continue;
+    const w0 = ((b.sy - c.sy) * (mx - c.sx) + (c.sx - b.sx) * (my - c.sy)) / det;
+    const w1 = ((c.sy - a.sy) * (mx - c.sx) + (a.sx - c.sx) * (my - c.sy)) / det;
+    const w2 = 1.0 - w0 - w1;
+    if (w0 >= -0.002 && w1 >= -0.002 && w2 >= -0.002) {
+      const offU = Math.floor((a.u + b.u + c.u) / 3);
+      const offV = Math.floor((a.v + b.v + c.v) / 3);
+      const u = w0 * (a.u - offU) + w1 * (b.u - offU) + w2 * (c.u - offU);
+      const v = w0 * (a.v - offV) + w1 * (b.v - offV) + w2 * (c.v - offV);
+      const rpos = [
+        w0 * a.rx + w1 * b.rx + w2 * c.rx,
+        w0 * a.ry + w1 * b.ry + w2 * c.ry,
+        w0 * a.rz + w1 * b.rz + w2 * c.rz
+      ];
+      return { u: ((u % 1) + 1) % 1, v: ((v % 1) + 1) % 1, rpos, boneId: a.b0 };
+    }
+  }
+  return null;
+}
+
+function mat3TransposeTransform(m, v) {
+  return [
+    m[0]*v[0] + m[3]*v[1] + m[6]*v[2],
+    m[1]*v[0] + m[4]*v[1] + m[7]*v[2],
+    m[2]*v[0] + m[5]*v[1] + m[8]*v[2]
+  ];
+}
+
+function apply3DDecalHit(e) {
+  const act = layers.find(l => l.id === activeLayerId);
+  if (!act) return false;
+  const rect = view3d.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (view3d.width / Math.max(1, rect.width));
+  const my = (e.clientY - rect.top) * (view3d.height / Math.max(1, rect.height));
+  const hit = pickUVOn3DMesh(mx, my);
+  if (!hit) return false;
+
+  // Hitung basis arah kamera di ruang dunia lalu transformasikan ke ruang rest-pose tulang yang terkena klik
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const camRightW = [cy, 0, sy];
+  const camUpW = [-sy * sp, cp, cy * sp];
+  const camFwdW = [-sy * cp, -sp, cy * cp]; // Menuju kamera (+Z saat yaw=0, pitch=0)
+
+  const b = (window._lastPosedBones && window._lastPosedBones[hit.boneId]) || null;
+  const normVec = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; };
+  const projRight = normVec(b ? mat3TransposeTransform(b.mat, camRightW) : camRightW);
+  const projUp = normVec(b ? mat3TransposeTransform(b.mat, camUpW) : camUpW);
+  const projNormal = normVec(b ? mat3TransposeTransform(b.mat, camFwdW) : camFwdW);
+
+  act.x = Math.max(0, Math.min(512, hit.u * 512));
+  act.y = Math.max(0, Math.min(512, hit.v * 512));
+  act.proj3d = { pos: hit.rpos, right: projRight, up: projUp, normal: projNormal };
+  rebuildTexture();
+  return true;
+}
+
+view3d.addEventListener('pointerdown', e => {
+  if (e.button === 0 && !e.shiftKey && state.decal3D && layers.some(l => l.id === activeLayerId)) {
+    if (apply3DDecalHit(e)) {
+      decal3DDragging = true;
+      view3d.style.cursor = 'grabbing';
+      return;
+    }
+  }
+  cam.dragging = true;
+  cam.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+  cam.lx = e.clientX;
+  cam.ly = e.clientY;
+});
+view3d.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('pointermove', e => {
+  if (decal3DDragging) {
+    apply3DDecalHit(e);
+    return;
+  }
+  if (!cam.dragging) {
+    if (e.target === view3d && state.decal3D && layers.some(l => l.id === activeLayerId)) {
+      const rect = view3d.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (view3d.width / Math.max(1, rect.width));
+      const my = (e.clientY - rect.top) * (view3d.height / Math.max(1, rect.height));
+      view3d.style.cursor = pickUVOn3DMesh(mx, my) ? 'crosshair' : 'grab';
+    } else if (e.target === view3d) {
+      view3d.style.cursor = 'grab';
+    }
+    return;
+  }
+  const dx = e.clientX - cam.lx, dy = e.clientY - cam.ly;
+  cam.lx = e.clientX; cam.ly = e.clientY;
+  if (cam.mode === 'pan') {
+    cam.panX += dx * 0.003;
+    cam.panY -= dy * 0.003;
+  } else {
+    cam.yaw += dx * 0.01;
+    cam.pitch = Math.max(-1.2, Math.min(1.2, cam.pitch + dy * 0.01));
+  }
+});
+window.addEventListener('pointerup', () => { uvDrag = false; cam.dragging = false; decal3DDragging = false; });
+view3d.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.altKey && state.decal3D) {
+    const act = layers.find(l => l.id === activeLayerId);
+    if (act) {
+      act.size = Math.max(15, Math.min(420, act.size - Math.sign(e.deltaY) * 8));
+      document.getElementById('layerScale').value = act.size;
+      rebuildTexture();
+      return;
+    }
+  }
+  cam.dist = Math.max(0.8, Math.min(6.5, cam.dist + e.deltaY * 0.002));
+}, { passive: false });
+
+function setCamView(yaw, pitch) { cam.yaw = yaw; cam.pitch = pitch; cam.panX = 0; cam.panY = 0.12; }
+function resetCam() { cam.yaw = 0.25; cam.pitch = 0.12; cam.dist = 2.45; cam.panX = 0; cam.panY = 0.12; }
+function toggleOpt(key, btn) { state[key] = !state[key]; btn.classList.toggle('active', state[key]); }
+function setPose(pose, btn) {
+  state.pose = pose;
+  document.querySelectorAll('.pose-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function exportTexturePNG(size) {
+  const out = document.createElement('canvas');
+  out.width = size; out.height = size;
+  out.getContext('2d').drawImage(texCanvas, 0, 0, size, size);
+  const a = document.createElement('a');
+  a.download = `${state.meshName.replace(/\.[^/.]+$/, '').split(' ')[0]}_diff_000_a_uni.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
+}
+
+function exportYDDXML() {
+  const cleanName = state.meshName.replace(/\.[^/.]+$/, '').split(' ')[0];
+  const boneXML = BONE_DEFS.map(b => `      <Item>
+        <Name>${b.name}</Name>
+        <Tag value="${1000 + b.id}" />
+        <Index value="${b.id}" />
+        <ParentIndex value="${b.parent}" />
+        <Translation x="${b.pos[0].toFixed(4)}" y="${(-b.pos[2]).toFixed(4)}" z="${b.pos[1].toFixed(4)}" />
+      </Item>`).join('\n');
+
+  const vertRows = state.verts.map(v => {
+    const bw = v.weights.map(w => Math.round(w * 255));
+    const diff = 255 - bw.reduce((a, b) => a + b, 0);
+    bw[0] = Math.max(0, Math.min(255, bw[0] + diff));
+    return `            ${(v.x*state.scale).toFixed(5)} ${(-v.z*state.scale).toFixed(5)} ${(v.y*state.scale+state.offY).toFixed(5)} 0 0 1 ${bw.join(' ')} ${v.bones.join(' ')} 255 255 255 255 ${v.u.toFixed(5)} ${v.v.toFixed(5)}`;
+  }).join('\n');
+
+  const idxRows = state.tris.map(t => `            ${t[0]} ${t[1]} ${t[2]}`).join('\n');
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<DrawableDictionary>
+  <Item name="${cleanName}">
+    <Name>${cleanName}</Name>
+    <Skeleton>
+      <Bones>
+${boneXML}
+      </Bones>
+    </Skeleton>
+    <DrawableModelsHigh>
+      <Item>
+        <Geometries>
+          <Item>
+            <VertexBuffer>
+              <Data>
+${vertRows}
+              </Data>
+            </VertexBuffer>
+            <IndexBuffer>
+              <Data>
+${idxRows}
+              </Data>
+            </IndexBuffer>
+          </Item>
+        </Geometries>
+      </Item>
+    </DrawableModelsHigh>
+  </Item>
+</DrawableDictionary>`;
+
+  const blob = new Blob([xml], { type: 'application/xml' });
+  const a = document.createElement('a');
+  a.download = `${cleanName}.ydd.xml`;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+}
+
+renderLayerList();
+loadPreset('hoodie');
+resize3DCanvas();
+requestAnimationFrame(renderLoop);
+</script>
+</body>
+</html>
