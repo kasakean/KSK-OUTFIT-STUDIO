@@ -105,10 +105,10 @@
 <div class="workspace">
   <!-- PANEL 1 -->
   <div class="card">
-    <div class="card-title">1. Import .YDD / .XML / .OBJ & Auto-Rigger</div>
+    <div class="card-title">1. Import .YDD / .XML / .OBJ / .PACKAGE & Auto-Rigger</div>
     <div class="row">
-      <label class="file-btn" style="background:rgba(8,221,175,0.22);border-color:var(--accent);">Import .YDD / .XML / .OBJ
-        <input type="file" id="meshInput" accept=".ydd,.xml,.obj" hidden onchange="handleMeshUpload(event)">
+      <label class="file-btn" style="background:rgba(8,221,175,0.22);border-color:var(--accent);">Import .YDD / .XML / .OBJ / .PACKAGE
+        <input type="file" id="meshInput" accept=".ydd,.xml,.obj,.package" hidden onchange="handleMeshUpload(event)">
       </label>
       <select id="pedType" onchange="onPedChange()" style="width:auto;flex:1;">
         <option value="mp_m_freemode_01">mp_m_freemode_01 (Pria)</option>
@@ -131,7 +131,7 @@
       <label>Skala Mesh: <span id="lblScale">100%</span></label>
       <input type="range" id="meshScale" min="50" max="150" value="100" oninput="updateTransform()">
       <label>Offset Vertikal: <span id="lblOffY">0.00</span></label>
-      <input type="range" id="meshOffY" min="-0.5" max="0.5" step="0.01" value="0" oninput="updateTransform()">
+      <input type="range" id="meshOffY" min="-1.5" max="1.5" step="0.01" value="0" oninput="updateTransform()">
       <div class="row">
         <button onclick="flipUVVertical()" style="flex:1">Flip UV V (Atas/Bawah)</button>
         <button onclick="flipUVHorizontal()" style="flex:1">Flip UV U (Kiri/Kanan)</button>
@@ -142,6 +142,36 @@
       </div>
     </div>
 
+    <div class="col" style="border-top:1px solid var(--border);padding-top:8px;">
+      <div class="row" style="justify-content:space-between;">
+        <label style="color:var(--accent2);font-weight:700;">Adjust Tulangan Base (Sesuai Baju):</label>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="baseBoneSym" checked> Simetris L↔R
+        </label>
+      </div>
+      <div class="row">
+        <select id="baseBoneSelect" onchange="syncBaseBoneSliders()" style="flex:1;">
+          <option value="9">Bahu (UpperArm)</option>
+          <option value="10">Siku (Forearm)</option>
+          <option value="8">Selangka (Clavicle)</option>
+          <option value="18">Paha (Thigh)</option>
+          <option value="19">Lutut (Calf)</option>
+          <option value="2">Pinggang (Spine0)</option>
+          <option value="4">Dada (Spine2)</option>
+          <option value="6">Leher (Neck)</option>
+          <option value="0">Pelvis (Root)</option>
+        </select>
+        <button onclick="applySims4BaseBonePreset()" title="Sesuaikan bahu & lengan ke pose baju Sims 4">Preset Sims 4</button>
+        <button onclick="resetBaseSkeletonRots()" title="Kembalikan tulang base ke A-Pose GTA V">↺ Reset</button>
+      </div>
+      <label>Buka / Tutup (Roll Z): <span id="lblBaseRz">0°</span></label>
+      <input type="range" id="baseRotZ" min="-90" max="90" step="1" value="0" oninput="onBaseBoneSliderChange()">
+      <label>Maju / Mundur (Pitch X): <span id="lblBaseRx">0°</span></label>
+      <input type="range" id="baseRotX" min="-90" max="90" step="1" value="0" oninput="onBaseBoneSliderChange()">
+      <label>Putar Sumbu (Yaw Y): <span id="lblBaseRy">0°</span></label>
+      <input type="range" id="baseRotY" min="-90" max="90" step="1" value="0" oninput="onBaseBoneSliderChange()">
+    </div>
+
     <div class="status-bar" id="rigStatus">Siap membaca VertexLayout UV, BoneIds & Hierarchical Skeleton GTA V.</div>
   </div>
 
@@ -150,6 +180,10 @@
     <div class="row" style="justify-content:space-between;">
       <div class="card-title">2. Interactive 3D Viewport & FK Pose Tester</div>
       <div class="row">
+        <button id="btnSculptMode" onclick="toggleSculptMode(this)" title="Sculpting langsung bentuk baju di 3D (Grab, Inflate, Deflate, Smooth)">🖌 Sculpt</button>
+        <button id="btnMeshSel" onclick="toggleMeshSelectMode(this)" title="Klik bagian baju untuk blok 1 grup (atau arahkan kursor lalu tekan L)">✂ Pilih Mesh (L)</button>
+        <button id="btnDelSel" onclick="deleteSelectedTris()" style="display:none;background:rgba(244,63,94,0.25);border-color:#fb7185;color:#fecdd3;" title="Hapus bagian mesh yang terblok (Delete / X)">🗑 Hapus Blok</button>
+        <button id="btnUndoMesh" onclick="undoMeshDelete()" style="display:none;" title="Batalkan penghapusan mesh (Ctrl+Z)">↺ Undo</button>
         <button id="btnDecal3D" class="active" onclick="toggleOpt('decal3D', this)" title="Klik/drag langsung di baju 3D untuk menggeser logo atau teks">Atur Decal 3D</button>
         <button id="btnCull" class="active" onclick="toggleOpt('cull', this)" title="Sembunyikan sisi belakang agar tidak tembus/mirror">Cull Belakang</button>
         <button id="btnMannequin" class="active" onclick="toggleOpt('mannequin', this)">Manekin</button>
@@ -160,13 +194,34 @@
       </div>
     </div>
 
+    <div id="sculptBar" class="row" style="display:none;background:rgba(8,221,175,0.08);border:1px solid var(--border);border-radius:8px;padding:6px 10px;gap:10px;">
+      <label style="color:var(--accent2);font-weight:700;">Kuas Sculpt:</label>
+      <select id="sculptBrush" onchange="state.sculptBrush=this.value" style="width:auto;">
+        <option value="grab">Grab (Tarik / Geser)</option>
+        <option value="inflate">Inflate + (Longgarkan)</option>
+        <option value="deflate">Deflate - (Kecilkan)</option>
+        <option value="smooth">Smooth (Haluskan)</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:6px;">Radius:
+        <input id="sculptRadius" type="range" min="0.03" max="0.35" step="0.01" value="0.12" style="width:85px;" oninput="state.sculptRadius=Number(this.value);document.getElementById('lblSculptR').textContent=Math.round(this.value*100)+'cm'">
+        <span id="lblSculptR">12cm</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;">Kuat:
+        <input id="sculptStrength" type="range" min="0.1" max="1.0" step="0.05" value="0.45" style="width:75px;" oninput="state.sculptStrength=Number(this.value);document.getElementById('lblSculptS').textContent=Math.round(this.value*100)+'%'">
+        <span id="lblSculptS">45%</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--text);">
+        <input id="sculptSym" type="checkbox" checked onchange="state.sculptSym=this.checked"> Simetri X
+      </label>
+    </div>
+
     <div class="viewport-wrap" id="vpWrap">
       <canvas id="view3d"></canvas>
       <div class="hud" id="hudInfo">
         <div><b style="color:var(--accent2)">● jbib_001_u (Hoodie Zippered)</b></div>
         <div>Vertices: <b id="statVerts">0</b> | Tris: <b id="statTris">0</b></div>
         <div>Rigging: <span id="statRigMode" style="color:var(--accent)">Hierarchical FK Active</span></div>
-        <div style="color:var(--muted)">Kontrol: Drag di Baju = Geser Decal • Drag Luar = Orbit • Shift+Drag Pan • Alt+Scroll = Ukuran Decal</div>
+        <div style="color:var(--muted)">Kontrol: Drag Baju = Decal • Arahkan + L = Blok 1 Grup • Del/X = Hapus • Ctrl+Z = Undo</div>
       </div>
       <div class="hud-right">
         <button onclick="setCamView(0, 0.12)">Depan</button>
@@ -205,6 +260,10 @@
         <input type="file" accept="image/*" hidden onchange="addLogoLayer(event)">
       </label>
       <input type="color" id="baseColor" value="#1b262c" title="Warna Dasar Kain" oninput="rebuildTexture()">
+    </div>
+    <div id="pkgTexRow" class="row" style="display:none;">
+      <label style="white-space:nowrap;color:var(--accent2);font-weight:600;">Tekstur .package:</label>
+      <select id="pkgTexSelect" onchange="selectPackageTexture(this.value)" style="flex:1;"></select>
     </div>
 
     <div class="row">
@@ -271,6 +330,12 @@ const state = {
   verts: [],
   tris: [],
   decal3D: true,
+  meshSelect: false,
+  sculpt: false,
+  sculptBrush: 'grab',
+  sculptRadius: 0.12,
+  sculptStrength: 0.45,
+  sculptSym: true,
   cull: true,
   mannequin: true,
   bones: true,
@@ -324,6 +389,89 @@ function getBaseSkeleton(isFemale = false) {
 }
 
 let BONE_DEFS = getBaseSkeleton(false);
+let baseJointRots = Array.from({ length: 26 }, () => [0, 0, 0]);
+const BASE_LR_MIRROR = { 8:13, 13:8, 9:14, 14:9, 10:15, 15:10, 11:16, 16:11, 12:17, 17:12, 18:22, 22:18, 19:23, 23:19, 20:24, 24:20, 21:25, 25:21 };
+
+function rebuildBaseSkeleton() {
+  const isFem = document.getElementById('pedType')?.value === 'mp_f_freemode_01';
+  const raw = getBaseSkeleton(isFem);
+  const out = [];
+  const mats = [];
+  for (let i = 0; i < raw.length; i++) {
+    const b = raw[i];
+    const [rx, ry, rz] = baseJointRots[i] || [0, 0, 0];
+    const lm = mat3FromEuler(rx, ry, rz);
+    if (b.parent < 0) {
+      mats[i] = lm;
+      out[i] = { ...b, pos: [...b.pos] };
+    } else {
+      const pRaw = raw[b.parent];
+      const pOut = out[b.parent];
+      const offset = [b.pos[0] - pRaw.pos[0], b.pos[1] - pRaw.pos[1], b.pos[2] - pRaw.pos[2]];
+      mats[i] = mat3Mul(mats[b.parent], lm);
+      const rotOff = mat3Transform(mats[b.parent], offset);
+      out[i] = {
+        ...b,
+        pos: [pOut.pos[0] + rotOff[0], pOut.pos[1] + rotOff[1], pOut.pos[2] + rotOff[2]]
+      };
+    }
+  }
+  BONE_DEFS = out;
+}
+
+function syncBaseBoneSliders() {
+  const id = Number(document.getElementById('baseBoneSelect')?.value || 9);
+  const r = baseJointRots[id] || [0, 0, 0];
+  const deg = (rad) => Math.round((rad * 180) / Math.PI);
+  document.getElementById('baseRotX').value = deg(r[0]);
+  document.getElementById('baseRotY').value = deg(r[1]);
+  document.getElementById('baseRotZ').value = deg(r[2]);
+  document.getElementById('lblBaseRx').textContent = deg(r[0]) + '°';
+  document.getElementById('lblBaseRy').textContent = deg(r[1]) + '°';
+  document.getElementById('lblBaseRz').textContent = deg(r[2]) + '°';
+}
+
+function onBaseBoneSliderChange() {
+  const id = Number(document.getElementById('baseBoneSelect')?.value || 9);
+  const rxDeg = Number(document.getElementById('baseRotX')?.value || 0);
+  const ryDeg = Number(document.getElementById('baseRotY')?.value || 0);
+  const rzDeg = Number(document.getElementById('baseRotZ')?.value || 0);
+  document.getElementById('lblBaseRx').textContent = rxDeg + '°';
+  document.getElementById('lblBaseRy').textContent = ryDeg + '°';
+  document.getElementById('lblBaseRz').textContent = rzDeg + '°';
+
+  const toRad = (d) => (d * Math.PI) / 180;
+  baseJointRots[id] = [toRad(rxDeg), toRad(ryDeg), toRad(rzDeg)];
+
+  const sym = document.getElementById('baseBoneSym')?.checked;
+  if (sym && BASE_LR_MIRROR[id] !== undefined) {
+    baseJointRots[BASE_LR_MIRROR[id]] = [toRad(rxDeg), toRad(-ryDeg), toRad(-rzDeg)];
+  }
+  rebuildBaseSkeleton();
+  if (!state.hasOriginalWeights) runAutoRig(false);
+}
+
+function applySims4BaseBonePreset() {
+  baseJointRots = Array.from({ length: 26 }, () => [0, 0, 0]);
+  const toRad = (d) => (d * Math.PI) / 180;
+  // Bahu Sims 4 lebih terbuka/lebar (~22° ke atas) dibanding A-Pose GTA V
+  baseJointRots[9]  = [0, 0, toRad(22)];
+  baseJointRots[14] = [0, 0, toRad(-22)];
+  baseJointRots[10] = [0, 0, toRad(6)];
+  baseJointRots[15] = [0, 0, toRad(-6)];
+  rebuildBaseSkeleton();
+  syncBaseBoneSliders();
+  if (!state.hasOriginalWeights) runAutoRig(false);
+  setStatus('Tulangan base disesuaikan ke pose Sims 4. Klik "Re-Rig Auto 26 Tulang" bila ingin mengikat ulang mesh.');
+}
+
+function resetBaseSkeletonRots() {
+  baseJointRots = Array.from({ length: 26 }, () => [0, 0, 0]);
+  rebuildBaseSkeleton();
+  syncBaseBoneSliders();
+  if (!state.hasOriginalWeights) runAutoRig(false);
+  setStatus('Tulangan base dikembalikan ke A-Pose standar GTA V.');
+}
 
 function mapBoneNameToStandardId(name, fallbackIdx) {
   const clean = (name || '').trim();
@@ -356,8 +504,7 @@ function mapBoneNameToStandardId(name, fallbackIdx) {
 }
 
 function onPedChange() {
-  const isFem = document.getElementById('pedType').value === 'mp_f_freemode_01';
-  BONE_DEFS = getBaseSkeleton(isFem);
+  rebuildBaseSkeleton();
   if (state.meshName.includes('(')) loadPreset(state.preset);
   else runAutoRig(false);
 }
@@ -729,13 +876,597 @@ async function handleMeshUpload(e) {
       parseYDDXML(await file.text(), file.name);
     } else if (name.endsWith('.ydd')) {
       await parseBinaryYDD(await file.arrayBuffer(), file.name);
+    } else if (name.endsWith('.package')) {
+      await parseSims4Package(await file.arrayBuffer(), file.name);
     }
   } catch (err) {
     setStatus(`Gagal membaca ${file.name}: ${err.message}`, true);
   }
 }
 
-// Kamus BoneTag resmi GTA V (EPedBoneId) -> ID tulang standar studio (0..25)
+// ==================== SIMS 4 .PACKAGE (DBPF 2.1 + GEOM 0x015A1849 + RLE2/DST/DDS) ====================
+function fnv32Sims4(str) {
+  let h = 0x811c9dc5;
+  const s = str.toLowerCase();
+  for (let i = 0; i < s.length; i++) {
+    h = Math.imul(h, 0x01000193) >>> 0;
+    h = (h ^ s.charCodeAt(i)) >>> 0;
+  }
+  return h >>> 0;
+}
+
+const SIMS4_BONE_HASH_TO_STD = (() => {
+  const m = {};
+  const pairs = [
+    ['b__Pelvis__', 0], ['b__ROOT_bind__', 0],
+    ['b__Spine0__', 2], ['b__Spine1__', 3], ['b__Spine2__', 5],
+    ['b__Neck__', 6], ['b__Head__', 7],
+    ['b__L_Clavicle__', 8], ['b__L_UpperArm__', 9], ['b__L_Forearm__', 10], ['b__L_Hand__', 11],
+    ['b__L_ArmRoll__', 12], ['b__L_ForeArmTwist__', 10],
+    ['b__R_Clavicle__', 13], ['b__R_UpperArm__', 14], ['b__R_Forearm__', 15], ['b__R_Hand__', 16],
+    ['b__R_ArmRoll__', 17], ['b__R_ForeArmTwist__', 15],
+    ['b__L_Thigh__', 18], ['b__L_Calf__', 19], ['b__L_Foot__', 20], ['b__L_Toe__', 20],
+    ['b__R_Thigh__', 22], ['b__R_Calf__', 23], ['b__R_Foot__', 24], ['b__R_Toe__', 24],
+    ['b__L_SkirtFront__', 18], ['b__R_SkirtFront__', 22], ['b__L_SkirtBack__', 18], ['b__R_SkirtBack__', 22],
+    ['b__L_Breast__', 5], ['b__R_Breast__', 5], ['b__L_ShoulderTwist__', 9], ['b__R_ShoulderTwist__', 14]
+  ];
+  pairs.forEach(([name, std]) => { m[fnv32Sims4(name)] = std; });
+  return m;
+})();
+
+async function inflateZlibBytes(u8) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('Browser tidak mendukung DecompressionStream');
+  for (const [fmt, sliceOff] of [['deflate', 0], ['deflate-raw', 2]]) {
+    try {
+      const ds = new DecompressionStream(fmt);
+      const w = ds.writable.getWriter();
+      w.write(sliceOff ? u8.subarray(sliceOff) : u8);
+      w.close();
+      const out = await new Response(ds.readable).arrayBuffer();
+      if (out.byteLength > 0) return new Uint8Array(out);
+    } catch (_) {}
+  }
+  return null;
+}
+
+function parseDBPFEntries(arrayBuf) {
+  const dv = new DataView(arrayBuf);
+  if (dv.byteLength < 96 || dv.getUint32(0, true) !== 0x46504244) {
+    throw new Error('Bukan file .package (DBPF) Sims 4 yang valid.');
+  }
+  const entryCount = dv.getUint32(0x24, true);
+  let indexPos = dv.getUint32(0x40, true);
+  if (indexPos === 0 || indexPos >= dv.byteLength) indexPos = dv.getUint32(0x28, true);
+  if (indexPos <= 0 || indexPos + 4 > dv.byteLength) throw new Error('Indeks DBPF tidak ditemukan.');
+
+  let p = indexPos;
+  const flags = dv.getUint32(p, true); p += 4;
+  const constType = (flags & 1) ? dv.getUint32(p, true) : null; if (flags & 1) p += 4;
+  const constGroup = (flags & 2) ? dv.getUint32(p, true) : null; if (flags & 2) p += 4;
+  const constInstHi = (flags & 4) ? dv.getUint32(p, true) : null; if (flags & 4) p += 4;
+
+  const entries = [];
+  for (let i = 0; i < entryCount && p + 20 <= dv.byteLength; i++) {
+    const type = constType !== null ? constType : dv.getUint32(p, true); if (constType === null) p += 4;
+    const group = constGroup !== null ? constGroup : dv.getUint32(p, true); if (constGroup === null) p += 4;
+    const instHi = constInstHi !== null ? constInstHi : dv.getUint32(p, true); if (constInstHi === null) p += 4;
+    const instLo = dv.getUint32(p, true); p += 4;
+    const offset = dv.getUint32(p, true); p += 4;
+    const rawSize = dv.getUint32(p, true); p += 4;
+    const fileSize = rawSize & 0x7FFFFFFF;
+    const memSize = dv.getUint32(p, true); p += 4;
+    let compressed = 0;
+    if (rawSize & 0x80000000) {
+      compressed = dv.getUint16(p, true); p += 4; // compressed(u16) + committed(u16)
+    }
+    if (compressed !== 0xFFE0 && fileSize > 0 && offset + fileSize <= dv.byteLength) {
+      entries.push({ type, group, instHi, instLo, offset, fileSize, memSize, compressed });
+    }
+  }
+  return entries;
+}
+
+async function readDBPFEntryBytes(arrayBuf, ent) {
+  const slice = new Uint8Array(arrayBuf, ent.offset, ent.fileSize);
+  if (ent.compressed === 0) return slice;
+  if (ent.compressed === 0x5A42) return await inflateZlibBytes(slice);
+  return null;
+}
+
+function parseSims4GEOMBuffer(u8, diagOut = null) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  // Temukan chunk magic "GEOM" (0x4D4F4547) pada posisi byte mana pun
+  let gStart = -1;
+  for (let i = 0; i + 32 <= u8.length; i++) {
+    if (u8[i] === 0x47 && u8[i + 1] === 0x45 && u8[i + 2] === 0x4F && u8[i + 3] === 0x4D) {
+      const v = dv.getUint32(i + 4, true);
+      if (v >= 3 && v <= 30) { gStart = i; break; }
+    }
+  }
+  if (gStart < 0) { if (diagOut) diagOut.push('no-GEOM-magic'); return null; }
+  const geomVer = dv.getUint32(gStart + 4, true);
+
+  const checkFormatList = (fpStart, nf, nv, mg, extraSkip = 0) => {
+    const vDataStart = fpStart + nf * 9 + extraSkip;
+    if (vDataStart >= u8.length) return null;
+    let stride = 0, hasPos = false;
+    const fmts = [];
+    for (let f = 0; f < nf; f++) {
+      const fp = fpStart + f * 9;
+      const usage = dv.getUint32(fp, true);
+      const subType = dv.getUint32(fp + 4, true);
+      const sz = dv.getUint8(fp + 8);
+      if (usage < 1 || usage > 16 || subType > 12 || sz < 1 || sz > 16) return null;
+      if (usage === 1 && sz >= 12) hasPos = true;
+      stride += sz;
+      fmts.push({ usage, subType, sz, off: stride - sz });
+    }
+    if (!hasPos || stride < 16 || vDataStart + nv * stride + 8 >= u8.length) return null;
+    const p0 = fmts.find(f => f.usage === 1);
+    const tx = dv.getFloat32(vDataStart + p0.off, true);
+    const ty = dv.getFloat32(vDataStart + p0.off + 4, true);
+    const tz = dv.getFloat32(vDataStart + p0.off + 8, true);
+    if (!Number.isFinite(tx) || !Number.isFinite(ty) || !Number.isFinite(tz) || Math.abs(tx) > 10 || Math.abs(ty) > 10 || Math.abs(tz) > 10) return null;
+    fmts.stride = stride;
+    return { foundPos: vDataStart, numVerts: nv, formats: fmts, mergeGroup: mg };
+  };
+
+  let hit = null;
+  const searchEnd = Math.min(u8.length - 32, gStart + 65536);
+  for (let p = gStart + 12; p < searchEnd; p++) {
+    // Pola A: mergeGroup(u32), sortOrder(u32), numVerts(u32), numFormats(u32), formats[nf*9]
+    const nvA = dv.getUint32(p + 8, true);
+    const nfA = dv.getUint32(p + 12, true);
+    if (nfA >= 2 && nfA <= 16 && nvA >= 8 && nvA <= 65000) {
+      hit = checkFormatList(p + 16, nfA, nvA, dv.getUint32(p, true), 0);
+      if (hit) break;
+    }
+    // Pola B: mergeGroup(u32), sortOrder(u32), numFormats(u32), formats[nf*9], numVerts(u32)
+    const nfB = dv.getUint32(p + 8, true);
+    if (nfB >= 2 && nfB <= 16 && p + 16 + nfB * 9 < u8.length) {
+      const nvB = dv.getUint32(p + 12 + nfB * 9, true);
+      if (nvB >= 8 && nvB <= 65000) {
+        hit = checkFormatList(p + 12, nfB, nvB, dv.getUint32(p, true), 4);
+        if (hit) break;
+      }
+    }
+  }
+  if (!hit) { if (diagOut) diagOut.push(`v${geomVer}-no-vfmt(len=${u8.length})`); return null; }
+  const { foundPos, numVerts, formats, mergeGroup } = hit;
+
+  const stride = formats.stride;
+  const fPos = formats.find(f => f.usage === 1);
+  const fUV  = formats.find(f => f.usage === 3);
+  const fIdx = formats.find(f => f.usage === 4);
+  const fWgt = formats.find(f => f.usage === 5);
+
+  const geomVerts = [];
+  const rawBonePairs = [];
+  let hasSkin = false;
+
+  for (let i = 0; i < numVerts; i++) {
+    const vo = foundPos + i * stride;
+    const vx = dv.getFloat32(vo + fPos.off, true);
+    const vy = dv.getFloat32(vo + fPos.off + 4, true);
+    const vz = dv.getFloat32(vo + fPos.off + 8, true);
+    if (!Number.isFinite(vx) || !Number.isFinite(vy) || !Number.isFinite(vz)) return null;
+
+    let u = 0.5, v = 0.5;
+    if (fUV && fUV.sz >= 8) {
+      u = dv.getFloat32(vo + fUV.off, true);
+      v = dv.getFloat32(vo + fUV.off + 4, true);
+    }
+
+    let rawPair = null;
+    if (fIdx && fWgt && fIdx.sz >= 4) {
+      const b0 = dv.getUint8(vo + fIdx.off), b1 = dv.getUint8(vo + fIdx.off + 1);
+      const b2 = dv.getUint8(vo + fIdx.off + 2), b3 = dv.getUint8(vo + fIdx.off + 3);
+      let w0 = 0, w1 = 0, w2 = 0, w3 = 0;
+      if (fWgt.sz >= 16) {
+        w0 = dv.getFloat32(vo + fWgt.off, true); w1 = dv.getFloat32(vo + fWgt.off + 4, true);
+        w2 = dv.getFloat32(vo + fWgt.off + 8, true); w3 = dv.getFloat32(vo + fWgt.off + 12, true);
+      } else if (fWgt.sz >= 4) {
+        w0 = dv.getUint8(vo + fWgt.off); w1 = dv.getUint8(vo + fWgt.off + 1);
+        w2 = dv.getUint8(vo + fWgt.off + 2); w3 = dv.getUint8(vo + fWgt.off + 3);
+      }
+      const sumW = w0 + w1 + w2 + w3;
+      if (sumW > 0) {
+        rawPair = { bones: [b0, b1, b2, b3], weights: [w0 / sumW, w1 / sumW, w2 / sumW, w3 / sumW] };
+        hasSkin = true;
+      }
+    }
+    rawBonePairs.push(rawPair);
+    geomVerts.push({
+      x: vx, y: vy, z: vz,
+      u: Number.isFinite(u) ? u : 0.5,
+      v: Number.isFinite(v) ? v : 0.5,
+      bones: [4, 0, 0, 0], weights: [1, 0, 0, 0]
+    });
+  }
+
+  let ip = foundPos + numVerts * stride;
+  if (ip + 5 > u8.length) { if (diagOut) diagOut.push('eof-idx'); return null; }
+
+  // Scan sekitar akhir vertex buffer untuk menemukan awal IndexBuffer yang valid
+  // Mendukung: [u8 size=2/4, u32 count], [u32 size=2/4, u32 count], atau [u32 count (u16)]
+  let idxElemSize = 2, numIdx = 0, idxStart = -1;
+  const checkIdxSample = (start, es, cnt) => {
+    if (cnt < 3 || cnt % 3 !== 0 || start + cnt * es > u8.length) return false;
+    const lim = Math.min(cnt, 30);
+    let maxSeen = 0;
+    for (let k = 0; k < lim; k++) {
+      const val = es === 2 ? dv.getUint16(start + k * 2, true) : dv.getUint32(start + k * 4, true);
+      if (val >= numVerts) return false;
+      if (val > maxSeen) maxSeen = val;
+    }
+    return maxSeen > 0;
+  };
+
+  for (let off = Math.max(foundPos, ip - 4); off < Math.min(u8.length - 8, ip + 28); off++) {
+    const b0 = u8[off];
+    if (b0 === 2 || b0 === 4) {
+      const cnt = dv.getUint32(off + 1, true);
+      if (checkIdxSample(off + 5, b0, cnt)) { idxElemSize = b0; numIdx = cnt; idxStart = off + 5; break; }
+    }
+    const d0 = dv.getUint32(off, true);
+    if ((d0 === 2 || d0 === 4) && off + 8 < u8.length) {
+      const cnt = dv.getUint32(off + 4, true);
+      if (checkIdxSample(off + 8, d0, cnt)) { idxElemSize = d0; numIdx = cnt; idxStart = off + 8; break; }
+    }
+  }
+  if (idxStart < 0) {
+    // Fallback terakhir: u32 count tanpa prefix size
+    for (let off = Math.max(foundPos, ip - 4); off < Math.min(u8.length - 8, ip + 20); off++) {
+      const cnt = dv.getUint32(off, true);
+      if (checkIdxSample(off + 4, 2, cnt)) { idxElemSize = 2; numIdx = cnt; idxStart = off + 4; break; }
+    }
+  }
+  if (idxStart < 0 || numIdx < 3) {
+    if (diagOut) diagOut.push(`idx-miss(nv=${numVerts},stride=${stride},b=[${u8[ip]},${u8[ip+1]},${u8[ip+2]},${u8[ip+3]},${u8[ip+4]}])`);
+    return null;
+  }
+  ip = idxStart;
+
+  const geomTris = [];
+  for (let i = 0; i + 2 < numIdx; i += 3) {
+    const i0 = idxElemSize === 2 ? dv.getUint16(ip + i * 2, true) : dv.getUint32(ip + i * 4, true);
+    const i1 = idxElemSize === 2 ? dv.getUint16(ip + (i + 1) * 2, true) : dv.getUint32(ip + (i + 1) * 4, true);
+    const i2 = idxElemSize === 2 ? dv.getUint16(ip + (i + 2) * 2, true) : dv.getUint32(ip + (i + 2) * 4, true);
+    if (i0 < numVerts && i1 < numVerts && i2 < numVerts) geomTris.push([i0, i1, i2]);
+  }
+  ip += numIdx * idxElemSize;
+
+  // Baca bone hashes (setelah face indices terdapat uvStitch / seamStitch atau langsung boneCount)
+  // Kita scan aman untuk boneCount (1..128) yang diikuti hash tulang Sims 4
+  const bonePalette = [];
+  if (ip + 8 <= u8.length) {
+    // Pada GEOM v12+: numUvStitch(u32), dst; kita cek apakah ada hash yang cocok dengan kamus SIMS4_BONE_HASH_TO_STD
+    for (let sp = ip; sp < Math.min(u8.length - 8, ip + 16384); sp += 4) {
+      const cnt = dv.getUint32(sp, true);
+      if (cnt >= 1 && cnt <= 128 && sp + 4 + cnt * 4 <= u8.length) {
+        let hits = 0;
+        const cand = [];
+        for (let bi = 0; bi < cnt; bi++) {
+          const h = dv.getUint32(sp + 4 + bi * 4, true);
+          cand.push(h);
+          if (SIMS4_BONE_HASH_TO_STD[h] !== undefined) hits++;
+        }
+        if (hits >= Math.min(2, cnt)) {
+          cand.forEach(h => bonePalette.push(h));
+          break;
+        }
+      }
+    }
+  }
+
+  return { geomVerts, geomTris, rawBonePairs, bonePalette, hasSkin, mergeGroup };
+}
+
+function decodeDXTBlockToRGBA(u8, dataOff, w, h, isDXT5) {
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2);
+  const blockSize = isDXT5 ? 16 : 8;
+  let off = dataOff;
+  const c = [[0,0,0,255],[0,0,0,255],[0,0,0,255],[0,0,0,255]];
+
+  for (let by = 0; by < bh; by++) {
+    for (let bx = 0; bx < bw; bx++) {
+      if (off + blockSize > u8.length) return rgba;
+      let a0 = 255, a1 = 255, aBitsLo = 0, aBitsHi = 0;
+      let cOff = off;
+      if (isDXT5) {
+        a0 = u8[off]; a1 = u8[off + 1];
+        aBitsLo = u8[off + 2] | (u8[off + 3] << 8) | (u8[off + 4] << 16);
+        aBitsHi = u8[off + 5] | (u8[off + 6] << 8) | (u8[off + 7] << 16);
+        cOff += 8;
+      }
+      const c0 = u8[cOff] | (u8[cOff + 1] << 8);
+      const c1 = u8[cOff + 2] | (u8[cOff + 3] << 8);
+      const r0 = ((c0 >> 11) & 31) * 255 / 31, g0 = ((c0 >> 5) & 63) * 255 / 63, b0 = (c0 & 31) * 255 / 31;
+      const r1 = ((c1 >> 11) & 31) * 255 / 31, g1 = ((c1 >> 5) & 63) * 255 / 63, b1 = (c1 & 31) * 255 / 31;
+      c[0][0] = r0; c[0][1] = g0; c[0][2] = b0;
+      c[1][0] = r1; c[1][1] = g1; c[1][2] = b1;
+      if (c0 > c1 || isDXT5) {
+        c[2][0] = (2*r0 + r1)/3; c[2][1] = (2*g0 + g1)/3; c[2][2] = (2*b0 + b1)/3;
+        c[3][0] = (r0 + 2*r1)/3; c[3][1] = (g0 + 2*g1)/3; c[3][2] = (b0 + 2*b1)/3;
+      } else {
+        c[2][0] = (r0 + r1)/2; c[2][1] = (g0 + g1)/2; c[2][2] = (b0 + b1)/2;
+        c[3][0] = 0; c[3][1] = 0; c[3][2] = 0;
+      }
+      const lut = (u8[cOff + 4] | (u8[cOff + 5] << 8) | (u8[cOff + 6] << 16) | (u8[cOff + 7] << 24)) >>> 0;
+      for (let py = 0; py < 4; py++) {
+        for (let px = 0; px < 4; px++) {
+          const idx = py * 4 + px;
+          const ci = (lut >>> (idx * 2)) & 3;
+          let alpha = 255;
+          if (isDXT5) {
+            const ai = idx < 8 ? ((aBitsLo >>> (idx * 3)) & 7) : ((aBitsHi >>> ((idx - 8) * 3)) & 7);
+            if (ai === 0) alpha = a0;
+            else if (ai === 1) alpha = a1;
+            else if (a0 > a1) alpha = ((8 - ai) * a0 + (ai - 1) * a1) / 7;
+            else if (ai === 6) alpha = 0;
+            else if (ai === 7) alpha = 255;
+            else alpha = ((6 - ai) * a0 + (ai - 1) * a1) / 5;
+          }
+          const ox = bx * 4 + px, oy = by * 4 + py;
+          if (ox < w && oy < h) {
+            const dst = (oy * w + ox) * 4;
+            rgba[dst] = c[ci][0]; rgba[dst + 1] = c[ci][1]; rgba[dst + 2] = c[ci][2]; rgba[dst + 3] = alpha;
+          }
+        }
+      }
+      off += blockSize;
+    }
+  }
+  return rgba;
+}
+
+function decodeRLE2ToDXT5(u8, isRLES) {
+  if (!u8 || u8.length < 36) return null;
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const w = dv.getUint16(8, true);
+  const h = dv.getUint16(10, true);
+  const mipCount = dv.getUint16(12, true);
+  if (w < 16 || h < 16 || w > 4096 || h > 4096 || mipCount < 1 || mipCount > 16) return null;
+
+  const mhStart = 16;
+  const cmdStart = dv.getUint32(mhStart + 0, true);
+  let pOff2 = dv.getUint32(mhStart + 4, true);
+  let pOff3 = dv.getUint32(mhStart + 8, true);
+  let pOff0 = dv.getUint32(mhStart + 12, true);
+  let pOff1 = dv.getUint32(mhStart + 16, true);
+  const cmdEnd = mipCount > 1 ? dv.getUint32(mhStart + (isRLES ? 24 : 20), true) : pOff2;
+  if (cmdStart >= u8.length || cmdEnd > u8.length || cmdStart > cmdEnd) return null;
+
+  const totalBlocks = Math.max(1, (w >> 2) * (h >> 2));
+  const dxt5 = new Uint8Array(totalBlocks * 16);
+  let blk = 0;
+  let cp = cmdStart;
+
+  while (cp + 2 <= cmdEnd && blk < totalBlocks) {
+    const cmd = dv.getUint16(cp, true); cp += 2;
+    const op = cmd & 3;
+    const count = Math.min(cmd >> 2, totalBlocks - blk);
+    if (op === 0) {
+      // Transparent block
+      blk += count;
+    } else if (op === 1) {
+      for (let k = 0; k < count; k++) {
+        const dst = blk * 16;
+        if (pOff0 + 2 <= u8.length) dxt5.set(u8.subarray(pOff0, pOff0 + 2), dst);
+        if (pOff1 + 6 <= u8.length) dxt5.set(u8.subarray(pOff1, pOff1 + 6), dst + 2);
+        if (pOff2 + 4 <= u8.length) dxt5.set(u8.subarray(pOff2, pOff2 + 4), dst + 8);
+        if (pOff3 + 4 <= u8.length) dxt5.set(u8.subarray(pOff3, pOff3 + 4), dst + 12);
+        pOff0 += 2; pOff1 += 6; pOff2 += 4; pOff3 += 4;
+        blk++;
+      }
+    } else if (op === 2) {
+      for (let k = 0; k < count; k++) {
+        const dst = blk * 16;
+        dxt5[dst] = 255; dxt5[dst + 1] = 255; // solid alpha
+        if (pOff2 + 4 <= u8.length) dxt5.set(u8.subarray(pOff2, pOff2 + 4), dst + 8);
+        if (pOff3 + 4 <= u8.length) dxt5.set(u8.subarray(pOff3, pOff3 + 4), dst + 12);
+        pOff2 += 4; pOff3 += 4;
+        blk++;
+      }
+    } else {
+      break;
+    }
+  }
+  return { w, h, dxt5 };
+}
+
+function unshuffleDSTBlocks(u8, dataOff, w, h, isDXT5) {
+  const n = Math.max(1, (w >> 2) * (h >> 2));
+  const out = new Uint8Array(n * (isDXT5 ? 16 : 8));
+  if (isDXT5) {
+    let pA0 = dataOff, pC0 = dataOff + 2 * n, pAL = dataOff + 6 * n, pCL = dataOff + 12 * n;
+    for (let i = 0; i < n; i++) {
+      const d = i * 16;
+      if (pA0 + 2 <= u8.length) out.set(u8.subarray(pA0, pA0 + 2), d);
+      if (pAL + 6 <= u8.length) out.set(u8.subarray(pAL, pAL + 6), d + 2);
+      if (pC0 + 4 <= u8.length) out.set(u8.subarray(pC0, pC0 + 4), d + 8);
+      if (pCL + 4 <= u8.length) out.set(u8.subarray(pCL, pCL + 4), d + 12);
+      pA0 += 2; pAL += 6; pC0 += 4; pCL += 4;
+    }
+  } else {
+    let pC0 = dataOff, pCL = dataOff + 4 * n;
+    for (let i = 0; i < n; i++) {
+      const d = i * 8;
+      if (pC0 + 4 <= u8.length) out.set(u8.subarray(pC0, pC0 + 4), d);
+      if (pCL + 4 <= u8.length) out.set(u8.subarray(pCL, pCL + 4), d + 4);
+      pC0 += 4; pCL += 4;
+    }
+  }
+  return out;
+}
+
+function tryDecodeSims4TextureToCanvas(u8) {
+  if (!u8 || u8.length < 36) return null;
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const magic = dv.getUint32(0, true);
+  const magic4 = dv.getUint32(4, true);
+  let w = 0, h = 0, rgba = null, tag = '';
+
+  // Format resmi Sims 4 RLE2/RLES: +0x00 = "DXT5" (0x35545844), +0x04 = "RLE2" (0x32454C52) atau "RLES" (0x53454C52)
+  if ((magic === 0x35545844 && (magic4 === 0x32454C52 || magic4 === 0x53454C52)) ||
+      magic === 0x32454C52 || magic === 0x53454C52) {
+    const isRLES = (magic4 === 0x53454C52 || magic === 0x53454C52);
+    const r = decodeRLE2ToDXT5(u8, isRLES);
+    if (r) {
+      w = r.w; h = r.h;
+      rgba = decodeDXTBlockToRGBA(r.dxt5, 0, w, h, true);
+      tag = isRLES ? 'RLES' : 'RLE2';
+    }
+  } else if (magic === 0x20534444 && u8.length >= 128) { // "DDS "
+    h = dv.getUint32(12, true);
+    w = dv.getUint32(16, true);
+    const fourCC = dv.getUint32(84, true);
+    if (w >= 32 && h >= 32 && w <= 4096 && h <= 4096) {
+      if (fourCC === 0x31545844 || fourCC === 0x35545844) { // DXT1 / DXT5
+        const is5 = (fourCC === 0x35545844);
+        rgba = decodeDXTBlockToRGBA(u8, 128, w, h, is5);
+        tag = is5 ? 'DXT5' : 'DXT1';
+      } else if (fourCC === 0x31545344 || fourCC === 0x35545344) { // DST1 / DST5
+        const is5 = (fourCC === 0x35545344);
+        const unsh = unshuffleDSTBlocks(u8, 128, w, h, is5);
+        rgba = decodeDXTBlockToRGBA(unsh, 0, w, h, is5);
+        tag = is5 ? 'DST5' : 'DST1';
+      }
+    }
+  }
+  if (!rgba) return null;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+  c._fmtTag = tag;
+  return c;
+}
+
+let pkgTextureList = [];
+function selectPackageTexture(idxStr) {
+  const idx = Number(idxStr);
+  const item = pkgTextureList[idx];
+  if (!item || !item.canvas) return;
+  baseImage = item.canvas;
+  rebuildTexture();
+  setStatus(`Tekstur aktif: ${item.label}`);
+}
+
+async function parseSims4Package(arrayBuf, fname) {
+  const entries = parseDBPFEntries(arrayBuf);
+  const geomEntries = entries.filter(e => e.type === 0x015A1849);
+  if (geomEntries.length === 0) {
+    setStatus(`Tidak ditemukan mesh pakaian (GEOM 0x015A1849) di ${fname}.`, true);
+    return;
+  }
+
+  const parsedGeoms = [];
+  const diag = [];
+  for (const ge of geomEntries) {
+    const bytes = await readDBPFEntryBytes(arrayBuf, ge);
+    if (!bytes) { diag.push(`decomp-fail(comp=0x${ge.compressed.toString(16)})`); continue; }
+    const pg = parseSims4GEOMBuffer(bytes, diag);
+    if (pg && pg.geomVerts.length > 0 && pg.geomTris.length > 0) parsedGeoms.push(pg);
+  }
+  if (parsedGeoms.length === 0) {
+    setStatus(`Mesh GEOM di ${fname} tidak dapat dibaca (${geomEntries.length} GEOM: ${diag.slice(0, 3).join(', ') || 'index-fail'}).`, true);
+    return;
+  }
+
+  // Pilih LOD0 (mesh dengan vertex terbanyak + submesh yang berada di rentang LOD0)
+  const maxVerts = Math.max(...parsedGeoms.map(g => g.geomVerts.length));
+  const lod0Geoms = parsedGeoms.filter(g => g.geomVerts.length >= maxVerts * 0.25);
+
+  const verts = [], tris = [];
+  let hasSkin = false;
+
+  lod0Geoms.forEach(pg => {
+    if (pg.hasSkin) {
+      hasSkin = true;
+      // Terjemahkan boneHashes Sims 4 lewat kamus + Spatial Centroid fallback
+      const localToStd = {};
+      pg.bonePalette.forEach((h, li) => {
+        if (SIMS4_BONE_HASH_TO_STD[h] !== undefined) localToStd[li] = SIMS4_BONE_HASH_TO_STD[h];
+      });
+      // Panggil spatial matcher untuk hash yang belum dikenal
+      const mapped = pg.rawBonePairs.map(pair => {
+        if (!pair) return null;
+        return {
+          bones: pair.bones.map(li => localToStd[li] !== undefined ? localToStd[li] : 200 + li),
+          weights: pair.weights
+        };
+      });
+      // Resolve semua indeks >= 200 secara spasial, sisanya pertahankan mapping hash Sims 4
+      const fakePalette = [];
+      resolveGeometryBonePalette(pg.geomVerts, pg.rawBonePairs, fakePalette, null);
+      for (let i = 0; i < pg.geomVerts.length; i++) {
+        const pair = mapped[i];
+        if (!pair) continue;
+        pg.geomVerts[i].bones = pair.bones.map((b, k) => b < 200 ? b : pg.geomVerts[i].bones[k]);
+      }
+    }
+    const baseV = verts.length;
+    pg.geomVerts.forEach(v => verts.push(v));
+    pg.geomTris.forEach(t => tris.push([baseV + t[0], baseV + t[1], baseV + t[2]]));
+  });
+
+  // Dekode semua tekstur bawaan .package (RLE2 0x3453CF95, RLES 0xBA856C78, DDS/DST 0x00B2D882)
+  pkgTextureList = [];
+  const texTypes = new Set([0x3453CF95, 0x00B2D882, 0xBA856C78, 0x2BC04EDF]);
+  const texEntries = entries.filter(e => texTypes.has(e.type)).sort((a, b) => b.memSize - a.memSize);
+  const texDiag = [];
+  for (let i = 0; i < Math.min(texEntries.length, 48); i++) {
+    const te = texEntries[i];
+    const tBytes = await readDBPFEntryBytes(arrayBuf, te);
+    const texC = tryDecodeSims4TextureToCanvas(tBytes);
+    if (texC && texC.width >= 256) {
+      pkgTextureList.push({
+        label: `Swatch #${pkgTextureList.length + 1} (${texC.width}×${texC.height} ${texC._fmtTag || ''})`,
+        canvas: texC
+      });
+    } else if (tBytes && tBytes.length >= 8 && texDiag.length < 3) {
+      const m0 = new DataView(tBytes.buffer, tBytes.byteOffset, tBytes.byteLength).getUint32(0, true).toString(16);
+      const m4 = new DataView(tBytes.buffer, tBytes.byteOffset, tBytes.byteLength).getUint32(4, true).toString(16);
+      texDiag.push(`0x${te.type.toString(16)}[${m0}/${m4}]`);
+    }
+  }
+  const pkgTexRow = document.getElementById('pkgTexRow');
+  const pkgTexSel = document.getElementById('pkgTexSelect');
+  if (pkgTexRow && pkgTexSel) {
+    if (pkgTextureList.length > 0) {
+      pkgTexSel.innerHTML = pkgTextureList.map((t, i) => `<option value="${i}">${t.label}</option>`).join('');
+      pkgTexRow.style.display = 'flex';
+      baseImage = pkgTextureList[0].canvas;
+    } else {
+      pkgTexRow.style.display = 'none';
+      pkgTexSel.innerHTML = '';
+    }
+  }
+  const texApplied = pkgTextureList.length > 0;
+
+  state.verts = verts;
+  state.tris = tris;
+  state.meshName = fname;
+  state.hasOriginalWeights = hasSkin;
+  document.getElementById('statVerts').textContent = verts.length.toLocaleString();
+  document.getElementById('statTris').textContent = tris.length.toLocaleString();
+  document.getElementById('hudInfo').querySelector('b').textContent = `● ${fname} (Sims 4 .package)`;
+  resetTransformSliders();
+
+  let minY = 1e9, maxY = -1e9;
+  verts.forEach(v => { if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y; });
+  // Sims 4 CAS mesh berdiri di Y=0..1.75m (bahu ~1.44m), sedangkan rig studio berpusat di Pelvis Y=0 (bahu ~0.50m)
+  if (minY > 0.35 || maxY > 1.05) {
+    const shiftY = maxY > 1.05 ? -(maxY - 0.52) : -0.96;
+    const clampedShift = Math.max(-1.15, Math.min(-0.75, shiftY));
+    verts.forEach(v => { v.y += clampedShift; });
+  }
+  if (!hasSkin) runAutoRig(false);
+  else document.getElementById('statRigMode').textContent = 'Sims 4 BoneHashes -> GTA V FK';
+  rebuildTexture();
+  setStatus(`Sukses memuat Sims 4 ${fname}: ${verts.length.toLocaleString()} verts (${lod0Geoms.length} part LOD0)${texApplied ? ` + ${pkgTextureList.length} tekstur bawaan siap pilih` : (texDiag.length ? ` (tex: ${texDiag.join(', ')})` : '')}.`);
+}
 const EPED_BONETAG_TO_STD = {
   0: 0, 11816: 0, 0x2E28: 0,      // SKEL_ROOT / SKEL_Pelvis
   57597: 1, 0xE0FD: 1,             // SKEL_Spine_Root
@@ -1530,12 +2261,12 @@ function renderLoop(now) {
       return { sx: p.sx, sy: p.sy, z: p.z, u: v.u, v: v.v, rx: vx, ry: vy, rz: vz, b0: v.bones[0] || 0, topWeight: v.weights[0] || 0 };
     });
 
-    const sortedTris = state.tris.map(t => {
+    const sortedTris = state.tris.map((t, triIdx) => {
       const a = projVerts[t[0]], b = projVerts[t[1]], c = projVerts[t[2]];
       if (!a || !b || !c) return null;
       const cross2D = (b.sx - a.sx) * (c.sy - a.sy) - (b.sy - a.sy) * (c.sx - a.sx);
       if (state.cull && cross2D >= 0) return null;
-      return { a, b, c, depth: (a.z + b.z + c.z) / 3 };
+      return { a, b, c, triIdx, depth: (a.z + b.z + c.z) / 3 };
     }).filter(Boolean).sort((p, q) => q.depth - p.depth);
     lastSortedTris = sortedTris;
     window._lastPosedBones = posedBones;
@@ -1588,6 +2319,15 @@ function renderLoop(now) {
         ctx3d.moveTo(a.sx, a.sy); ctx3d.lineTo(b.sx, b.sy); ctx3d.lineTo(c.sx, c.sy); ctx3d.closePath();
         ctx3d.stroke();
       }
+      if (selectedTris.has(tri.triIdx)) {
+        ctx3d.fillStyle = 'rgba(249, 115, 22, 0.48)';
+        ctx3d.strokeStyle = 'rgba(251, 146, 60, 0.9)';
+        ctx3d.lineWidth = 0.9;
+        ctx3d.beginPath();
+        ctx3d.moveTo(a.sx, a.sy); ctx3d.lineTo(b.sx, b.sy); ctx3d.lineTo(c.sx, c.sy); ctx3d.closePath();
+        ctx3d.fill();
+        ctx3d.stroke();
+      }
     });
 
     if (state.bones) {
@@ -1603,17 +2343,149 @@ function renderLoop(now) {
         ctx3d.beginPath(); ctx3d.arc(p.sx, p.sy, 3.0, 0, Math.PI * 2); ctx3d.fill();
       });
     }
+
+    if (state.sculpt && lastHoverMx >= 0 && !cam.dragging) {
+      const hoverHit = pickUVOn3DMesh(lastHoverMx, lastHoverMy);
+      if (hoverHit) {
+        const fov = Math.min(w, h) * 1.15;
+        const rPx = Math.max(8, (state.sculptRadius * fov) / Math.max(0.3, hoverHit.depth || 2.0));
+        ctx3d.strokeStyle = 'rgba(0, 255, 204, 0.85)';
+        ctx3d.lineWidth = 1.6;
+        ctx3d.setLineDash([4, 3]);
+        ctx3d.beginPath();
+        ctx3d.arc(lastHoverMx, lastHoverMy, rPx, 0, Math.PI * 2);
+        ctx3d.stroke();
+        ctx3d.setLineDash([]);
+      }
+    }
   } catch (err) {
     console.warn('Frame skipped safely:', err);
   }
   requestAnimationFrame(renderLoop);
 }
 
-// ==================== 7. CAMERA, 3D DECAL PICKER & EXPORTS ====================
+// ==================== 7. CAMERA, 3D DECAL PICKER, MESH SELECT/DELETE (L) & EXPORTS ====================
+const selectedTris = new Set();
+const meshUndoStack = [];
+let lastHoverMx = -1, lastHoverMy = -1;
+
+function updateMeshSelectUI() {
+  const btnDel = document.getElementById('btnDelSel');
+  const btnUndo = document.getElementById('btnUndoMesh');
+  if (btnDel) {
+    btnDel.style.display = selectedTris.size > 0 ? '' : 'none';
+    btnDel.textContent = `🗑 Hapus Blok (${selectedTris.size.toLocaleString()} tris)`;
+  }
+  if (btnUndo) btnUndo.style.display = meshUndoStack.length > 0 ? '' : 'none';
+}
+
+function toggleMeshSelectMode(btn) {
+  state.meshSelect = !state.meshSelect;
+  btn.classList.toggle('active', state.meshSelect);
+  if (state.meshSelect) {
+    setStatus('Mode Pilih Mesh aktif: klik bagian baju atau tekan L di atas bagian baju untuk memblok 1 grup, lalu Del / X untuk hapus.');
+  }
+}
+
+function selectLinkedIslandAt(mx, my, additive = false) {
+  const hit = pickUVOn3DMesh(mx, my);
+  if (!hit || hit.triIdx === undefined) return false;
+  if (!additive) selectedTris.clear();
+
+  // Bangun graf konektivitas berdasarkan posisi 3D vertex (menembus UV seam seperti Blender 'L')
+  const posKeyOfV = new Array(state.verts.length);
+  const keyToTris = new Map();
+  for (let i = 0; i < state.verts.length; i++) {
+    const v = state.verts[i];
+    posKeyOfV[i] = `${Math.round(v.x * 2000)}_${Math.round(v.y * 2000)}_${Math.round(v.z * 2000)}`;
+  }
+  for (let ti = 0; ti < state.tris.length; ti++) {
+    const t = state.tris[ti];
+    for (let k = 0; k < 3; k++) {
+      const key = posKeyOfV[t[k]];
+      let list = keyToTris.get(key);
+      if (!list) { list = []; keyToTris.set(key, list); }
+      list.push(ti);
+    }
+  }
+
+  const visited = new Uint8Array(state.tris.length);
+  const queue = [hit.triIdx];
+  visited[hit.triIdx] = 1;
+  let added = 0;
+  for (let q = 0; q < queue.length; q++) {
+    const cur = queue[q];
+    if (additive && selectedTris.has(cur)) selectedTris.delete(cur);
+    else { selectedTris.add(cur); added++; }
+    const t = state.tris[cur];
+    for (let k = 0; k < 3; k++) {
+      const neighbors = keyToTris.get(posKeyOfV[t[k]]);
+      if (!neighbors) continue;
+      for (let ni = 0; ni < neighbors.length; ni++) {
+        const nb = neighbors[ni];
+        if (!visited[nb]) { visited[nb] = 1; queue.push(nb); }
+      }
+    }
+  }
+  updateMeshSelectUI();
+  setStatus(`Terblok 1 grup: ${queue.length.toLocaleString()} segitiga (Tekan Del / X atau klik "Hapus Blok" untuk menghapus).`);
+  return true;
+}
+
+function deleteSelectedTris() {
+  if (selectedTris.size === 0) return;
+  if (selectedTris.size >= state.tris.length) {
+    setStatus('Tidak bisa menghapus seluruh mesh sekaligus.', true);
+    return;
+  }
+  meshUndoStack.push({
+    verts: state.verts.map(v => ({ ...v, bones: [...v.bones], weights: [...v.weights] })),
+    tris: state.tris.map(t => [...t])
+  });
+  if (meshUndoStack.length > 10) meshUndoStack.shift();
+
+  const newTrisRaw = [];
+  const usedVert = new Uint8Array(state.verts.length);
+  for (let ti = 0; ti < state.tris.length; ti++) {
+    if (selectedTris.has(ti)) continue;
+    const t = state.tris[ti];
+    usedVert[t[0]] = 1; usedVert[t[1]] = 1; usedVert[t[2]] = 1;
+    newTrisRaw.push(t);
+  }
+  const remap = new Int32Array(state.verts.length).fill(-1);
+  const newVerts = [];
+  for (let vi = 0; vi < state.verts.length; vi++) {
+    if (usedVert[vi]) { remap[vi] = newVerts.length; newVerts.push(state.verts[vi]); }
+  }
+  state.verts = newVerts;
+  state.tris = newTrisRaw.map(t => [remap[t[0]], remap[t[1]], remap[t[2]]]);
+  const delCount = selectedTris.size;
+  selectedTris.clear();
+
+  document.getElementById('statVerts').textContent = state.verts.length.toLocaleString();
+  document.getElementById('statTris').textContent = state.tris.length.toLocaleString();
+  updateMeshSelectUI();
+  rebuildTexture();
+  setStatus(`Berhasil menghapus ${delCount.toLocaleString()} segitiga. Sisa: ${state.tris.length.toLocaleString()} tris.`);
+}
+
+function undoMeshDelete() {
+  const prev = meshUndoStack.pop();
+  if (!prev) return;
+  state.verts = prev.verts;
+  state.tris = prev.tris;
+  selectedTris.clear();
+  document.getElementById('statVerts').textContent = state.verts.length.toLocaleString();
+  document.getElementById('statTris').textContent = state.tris.length.toLocaleString();
+  updateMeshSelectUI();
+  rebuildTexture();
+  setStatus(`Undo berhasil: dikembalikan ke ${state.tris.length.toLocaleString()} tris.`);
+}
+
 function pickUVOn3DMesh(mx, my) {
   // Iterasi dari segitiga paling depan (akhir array sortedTris)
   for (let i = lastSortedTris.length - 1; i >= 0; i--) {
-    const { a, b, c } = lastSortedTris[i];
+    const { a, b, c, triIdx } = lastSortedTris[i];
     const det = (b.sy - c.sy) * (a.sx - c.sx) + (c.sx - b.sx) * (a.sy - c.sy);
     if (Math.abs(det) < 1e-4) continue;
     const w0 = ((b.sy - c.sy) * (mx - c.sx) + (c.sx - b.sx) * (my - c.sy)) / det;
@@ -1629,7 +2501,7 @@ function pickUVOn3DMesh(mx, my) {
         w0 * a.ry + w1 * b.ry + w2 * c.ry,
         w0 * a.rz + w1 * b.rz + w2 * c.rz
       ];
-      return { u: ((u % 1) + 1) % 1, v: ((v % 1) + 1) % 1, rpos, boneId: a.b0 };
+      return { u: ((u % 1) + 1) % 1, v: ((v % 1) + 1) % 1, rpos, boneId: a.b0, triIdx, depth: w0 * a.z + w1 * b.z + w2 * c.z };
     }
   }
   return null;
@@ -1672,7 +2544,196 @@ function apply3DDecalHit(e) {
   return true;
 }
 
+let sculptSession = null;
+
+function toggleSculptMode(btn) {
+  state.sculpt = !state.sculpt;
+  btn.classList.toggle('active', state.sculpt);
+  const bar = document.getElementById('sculptBar');
+  if (bar) bar.style.display = state.sculpt ? 'flex' : 'none';
+  if (state.sculpt) {
+    state.meshSelect = false;
+    document.getElementById('btnMeshSel')?.classList.remove('active');
+    setStatus('Mode Sculpt aktif: drag di baju untuk Grab/Inflate/Deflate/Smooth • Alt+Scroll = Radius • Ctrl+Z = Undo.');
+  }
+}
+
+function buildSculptMeshData() {
+  const nV = state.verts.length;
+  const norms = Array.from({ length: nV }, () => [0, 0, 0]);
+  const adj = Array.from({ length: nV }, () => []);
+  const posGroups = new Map();
+
+  for (let i = 0; i < nV; i++) {
+    const v = state.verts[i];
+    const k = `${Math.round(v.x * 2000)}_${Math.round(v.y * 2000)}_${Math.round(v.z * 2000)}`;
+    let g = posGroups.get(k);
+    if (!g) { g = []; posGroups.set(k, g); }
+    g.push(i);
+  }
+  for (let ti = 0; ti < state.tris.length; ti++) {
+    const [i0, i1, i2] = state.tris[ti];
+    const v0 = state.verts[i0], v1 = state.verts[i1], v2 = state.verts[i2];
+    if (!v0 || !v1 || !v2) continue;
+    const e1x = v1.x - v0.x, e1y = v1.y - v0.y, e1z = v1.z - v0.z;
+    const e2x = v2.x - v0.x, e2y = v2.y - v0.y, e2z = v2.z - v0.z;
+    const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+    [i0, i1, i2].forEach(vi => { norms[vi][0] += nx; norms[vi][1] += ny; norms[vi][2] += nz; });
+    adj[i0].push(i1, i2); adj[i1].push(i0, i2); adj[i2].push(i0, i1);
+  }
+  // Satukan normal di UV seam agar tidak terbelah saat Inflate/Deflate
+  posGroups.forEach(g => {
+    if (g.length <= 1) return;
+    let sx = 0, sy = 0, sz = 0;
+    g.forEach(vi => { sx += norms[vi][0]; sy += norms[vi][1]; sz += norms[vi][2]; });
+    g.forEach(vi => { norms[vi][0] = sx; norms[vi][1] = sy; norms[vi][2] = sz; });
+  });
+  for (let i = 0; i < nV; i++) {
+    const l = Math.hypot(norms[i][0], norms[i][1], norms[i][2]) || 1;
+    norms[i][0] /= l; norms[i][1] /= l; norms[i][2] /= l;
+  }
+  return { norms, adj };
+}
+
+function beginSculptStroke(mx, my) {
+  const hit = pickUVOn3DMesh(mx, my);
+  if (!hit) return false;
+
+  meshUndoStack.push({
+    verts: state.verts.map(v => ({ ...v, bones: [...v.bones], weights: [...v.weights] })),
+    tris: state.tris.map(t => [...t])
+  });
+  if (meshUndoStack.length > 12) meshUndoStack.shift();
+  updateMeshSelectUI();
+
+  const { norms, adj } = buildSculptMeshData();
+  const sc = state.scale || 1, oy = state.offY || 0;
+  const cx = hit.rpos[0], cy = hit.rpos[1], cz = hit.rpos[2];
+  const r = state.sculptRadius;
+  const rSq = r * r;
+
+  // Kumpulkan daftar vertex terpengaruh untuk Grab (atau siap untuk stroke dinamis pada Inflate/Deflate/Smooth)
+  const affected = [];
+  for (let i = 0; i < state.verts.length; i++) {
+    const v = state.verts[i];
+    const vx = v.x * sc, vy = v.y * sc + oy, vz = v.z * sc;
+    const d1 = Math.hypot(vx - cx, vy - cy, vz - cz);
+    const d2 = state.sculptSym ? Math.hypot(vx + cx, vy - cy, vz - cz) : 999;
+    const dMin = Math.min(d1, d2);
+    if (dMin < r) {
+      const w = 0.5 * (1 + Math.cos(Math.PI * dMin / r));
+      affected.push({ i, w, symSide: d2 < d1 ? -1 : 1, orig: [v.x, v.y, v.z] });
+    }
+  }
+
+  sculptSession = {
+    startMx: mx, startMy: my, lastMx: mx, lastMy: my,
+    depth: hit.depth || 2.0,
+    norms, adj, affected
+  };
+  if (state.sculptBrush !== 'grab') applyDynamicSculptAt(mx, my);
+  return true;
+}
+
+function applyDynamicSculptAt(mx, my) {
+  if (!sculptSession) return;
+  const sc = state.scale || 1, oy = state.offY || 0;
+  const brush = state.sculptBrush;
+  const str = state.sculptStrength;
+  const r = state.sculptRadius;
+
+  if (brush === 'grab') {
+    const fov = Math.min(view3d.width, view3d.height) * 1.15;
+    const pxToM = (sculptSession.depth / Math.max(1, fov)) / sc;
+    const dxPx = mx - sculptSession.startMx;
+    const dyPx = -(my - sculptSession.startMy);
+
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const rightW = [cy, 0, sy];
+    const upW = [-sy * sp, cp, cy * sp];
+
+    const moveX = (rightW[0] * dxPx + upW[0] * dyPx) * pxToM * (0.45 + str * 0.75);
+    const moveY = (rightW[1] * dxPx + upW[1] * dyPx) * pxToM * (0.45 + str * 0.75);
+    const moveZ = (rightW[2] * dxPx + upW[2] * dyPx) * pxToM * (0.45 + str * 0.75);
+
+    sculptSession.affected.forEach(item => {
+      const v = state.verts[item.i];
+      v.x = item.orig[0] + moveX * item.w * item.symSide;
+      v.y = item.orig[1] + moveY * item.w;
+      v.z = item.orig[2] + moveZ * item.w;
+    });
+    return;
+  }
+
+  const hit = pickUVOn3DMesh(mx, my);
+  if (!hit) return;
+  const cx = hit.rpos[0], cy = hit.rpos[1], cz = hit.rpos[2];
+  const { norms, adj } = sculptSession;
+
+  if (brush === 'inflate' || brush === 'deflate') {
+    const dirSign = brush === 'inflate' ? 1 : -1;
+    const amt = (dirSign * str * 0.014) / sc;
+    for (let i = 0; i < state.verts.length; i++) {
+      const v = state.verts[i];
+      const vx = v.x * sc, vy = v.y * sc + oy, vz = v.z * sc;
+      const d1 = Math.hypot(vx - cx, vy - cy, vz - cz);
+      const d2 = state.sculptSym ? Math.hypot(vx + cx, vy - cy, vz - cz) : 999;
+      const dMin = Math.min(d1, d2);
+      if (dMin < r) {
+        const w = 0.5 * (1 + Math.cos(Math.PI * dMin / r)) * amt;
+        v.x += norms[i][0] * w;
+        v.y += norms[i][1] * w;
+        v.z += norms[i][2] * w;
+      }
+    }
+  } else if (brush === 'smooth') {
+    const nextPos = new Map();
+    for (let i = 0; i < state.verts.length; i++) {
+      const nb = adj[i];
+      if (!nb || nb.length === 0) continue;
+      const v = state.verts[i];
+      const vx = v.x * sc, vy = v.y * sc + oy, vz = v.z * sc;
+      const d1 = Math.hypot(vx - cx, vy - cy, vz - cz);
+      const d2 = state.sculptSym ? Math.hypot(vx + cx, vy - cy, vz - cz) : 999;
+      const dMin = Math.min(d1, d2);
+      if (dMin < r) {
+        let ax = 0, ay = 0, az = 0;
+        for (let k = 0; k < nb.length; k++) {
+          const nv = state.verts[nb[k]];
+          ax += nv.x; ay += nv.y; az += nv.z;
+        }
+        const inv = 1 / nb.length;
+        const w = 0.5 * (1 + Math.cos(Math.PI * dMin / r)) * str * 0.55;
+        nextPos.set(i, [
+          v.x + (ax * inv - v.x) * w,
+          v.y + (ay * inv - v.y) * w,
+          v.z + (az * inv - v.z) * w
+        ]);
+      }
+    }
+    nextPos.forEach((p, i) => {
+      state.verts[i].x = p[0]; state.verts[i].y = p[1]; state.verts[i].z = p[2];
+    });
+  }
+}
+
 view3d.addEventListener('pointerdown', e => {
+  if (e.button === 0 && !e.shiftKey && state.sculpt) {
+    const rect = view3d.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (view3d.width / Math.max(1, rect.width));
+    const my = (e.clientY - rect.top) * (view3d.height / Math.max(1, rect.height));
+    if (beginSculptStroke(mx, my)) {
+      view3d.style.cursor = 'crosshair';
+      return;
+    }
+  }
+  if (e.button === 0 && state.meshSelect) {
+    const rect = view3d.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (view3d.width / Math.max(1, rect.width));
+    const my = (e.clientY - rect.top) * (view3d.height / Math.max(1, rect.height));
+    if (selectLinkedIslandAt(mx, my, e.shiftKey)) return;
+  }
   if (e.button === 0 && !e.shiftKey && state.decal3D && layers.some(l => l.id === activeLayerId)) {
     if (apply3DDecalHit(e)) {
       decal3DDragging = true;
@@ -1687,16 +2748,24 @@ view3d.addEventListener('pointerdown', e => {
 });
 view3d.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('pointermove', e => {
+  if (e.target === view3d) {
+    const rect = view3d.getBoundingClientRect();
+    lastHoverMx = (e.clientX - rect.left) * (view3d.width / Math.max(1, rect.width));
+    lastHoverMy = (e.clientY - rect.top) * (view3d.height / Math.max(1, rect.height));
+  } else {
+    lastHoverMx = -1; lastHoverMy = -1;
+  }
+  if (sculptSession) {
+    applyDynamicSculptAt(lastHoverMx >= 0 ? lastHoverMx : sculptSession.lastMx, lastHoverMy >= 0 ? lastHoverMy : sculptSession.lastMy);
+    return;
+  }
   if (decal3DDragging) {
     apply3DDecalHit(e);
     return;
   }
   if (!cam.dragging) {
-    if (e.target === view3d && state.decal3D && layers.some(l => l.id === activeLayerId)) {
-      const rect = view3d.getBoundingClientRect();
-      const mx = (e.clientX - rect.left) * (view3d.width / Math.max(1, rect.width));
-      const my = (e.clientY - rect.top) * (view3d.height / Math.max(1, rect.height));
-      view3d.style.cursor = pickUVOn3DMesh(mx, my) ? 'crosshair' : 'grab';
+    if (e.target === view3d && (state.meshSelect || (state.decal3D && layers.some(l => l.id === activeLayerId)))) {
+      view3d.style.cursor = pickUVOn3DMesh(lastHoverMx, lastHoverMy) ? 'crosshair' : 'grab';
     } else if (e.target === view3d) {
       view3d.style.cursor = 'grab';
     }
@@ -1712,9 +2781,33 @@ window.addEventListener('pointermove', e => {
     cam.pitch = Math.max(-1.2, Math.min(1.2, cam.pitch + dy * 0.01));
   }
 });
-window.addEventListener('pointerup', () => { uvDrag = false; cam.dragging = false; decal3DDragging = false; });
+window.addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+  const k = (e.key || '').toLowerCase();
+  if (k === 'l' && lastHoverMx >= 0) {
+    selectLinkedIslandAt(lastHoverMx, lastHoverMy, e.shiftKey);
+  } else if ((e.key === 'Delete' || e.key === 'Backspace' || k === 'x') && selectedTris.size > 0) {
+    e.preventDefault();
+    deleteSelectedTris();
+  } else if (e.key === 'Escape' && selectedTris.size > 0) {
+    selectedTris.clear();
+    updateMeshSelectUI();
+  } else if ((e.ctrlKey || e.metaKey) && k === 'z' && meshUndoStack.length > 0) {
+    e.preventDefault();
+    undoMeshDelete();
+  }
+});
+window.addEventListener('pointerup', () => { uvDrag = false; cam.dragging = false; decal3DDragging = false; sculptSession = null; });
 view3d.addEventListener('wheel', e => {
   e.preventDefault();
+  if (e.altKey && state.sculpt) {
+    state.sculptRadius = Math.max(0.03, Math.min(0.35, state.sculptRadius - Math.sign(e.deltaY) * 0.015));
+    const rEl = document.getElementById('sculptRadius');
+    const rLbl = document.getElementById('lblSculptR');
+    if (rEl) rEl.value = state.sculptRadius.toFixed(2);
+    if (rLbl) rLbl.textContent = Math.round(state.sculptRadius * 100) + 'cm';
+    return;
+  }
   if (e.altKey && state.decal3D) {
     const act = layers.find(l => l.id === activeLayerId);
     if (act) {
