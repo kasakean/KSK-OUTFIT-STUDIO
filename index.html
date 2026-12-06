@@ -803,7 +803,11 @@ async function parseYtdToCanvases(arrayBuffer) {
     throw new Error('File .YTD bukan format RSC7 yang valid');
   }
   sysSizeGlobal = getRSC7Size(dv.getUint32(8, true));
+  const gfxSize = getRSC7Size(dv.getUint32(12, true));
   const raw = await inflateRawOrZlib(new Uint8Array(arrayBuffer, 16));
+  if (gfxSize > 0 && raw.length > gfxSize && sysSizeGlobal + gfxSize !== raw.length) {
+    sysSizeGlobal = raw.length - gfxSize;
+  }
   const tdv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const texListPtr = readPtr(tdv, 0x30);
   const texCount = tdv.getUint16(0x38, true);
