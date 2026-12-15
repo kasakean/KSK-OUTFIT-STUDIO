@@ -1788,13 +1788,6 @@ function parseYDDXML(xmlStr, fname) {
     document.getElementById('statTris').textContent = tris.length.toLocaleString();
     document.getElementById('hudInfo').querySelector('b').textContent = `● ${fname} (CodeWalker XML)`;
     resetTransformSliders();
-    let minY = 1e9;
-    verts.forEach(v => { if (v.y < minY) minY = v.y; });
-    if (minY > 0.45) {
-      state.offY = -0.96;
-      document.getElementById('meshOffY').value = -0.96;
-      document.getElementById('lblOffY').textContent = '-0.96';
-    }
     if (!hasSkin) runAutoRig(false);
     else document.getElementById('statRigMode').textContent = 'Original GTA V BoneIDs + FK Active';
     rebuildTexture();
@@ -2029,13 +2022,6 @@ async function parseBinaryYDD(arrayBuf, fname) {
     document.getElementById('statTris').textContent = tris.length.toLocaleString();
     document.getElementById('hudInfo').querySelector('b').textContent = `● ${fname} (RSC7 v${version})`;
     resetTransformSliders();
-    let minY = 1e9;
-    verts.forEach(v => { if (v.y < minY) minY = v.y; });
-    if (minY > 0.45) {
-      state.offY = -0.96;
-      document.getElementById('meshOffY').value = -0.96;
-      document.getElementById('lblOffY').textContent = '-0.96';
-    }
     if (!hasSkin) runAutoRig(false);
     else document.getElementById('statRigMode').textContent = 'Original GTA V BoneIDs (RSC7) + FK';
     rebuildTexture();
