@@ -185,7 +185,6 @@
         <button id="btnDelSel" onclick="deleteSelectedTris()" style="display:none;background:rgba(244,63,94,0.25);border-color:#fb7185;color:#fecdd3;" title="Hapus bagian mesh yang terblok (Delete / X)">🗑 Hapus Blok</button>
         <button id="btnUndoMesh" onclick="undoMeshDelete()" style="display:none;" title="Batalkan penghapusan mesh (Ctrl+Z)">↺ Undo</button>
         <button id="btnDecal3D" class="active" onclick="toggleOpt('decal3D', this)" title="Klik/drag langsung di baju 3D untuk menggeser logo atau teks">Atur Decal 3D</button>
-        <button id="btnCull" class="active" onclick="toggleOpt('cull', this)" title="Sembunyikan sisi belakang agar tidak tembus/mirror">Cull Belakang</button>
         <button id="btnMannequin" class="active" onclick="toggleOpt('mannequin', this)">Manekin</button>
         <button id="btnBones" class="active" onclick="toggleOpt('bones', this)">Tulang (26)</button>
         <button id="btnWire" onclick="toggleOpt('wire', this)">Wireframe</button>
@@ -336,7 +335,7 @@ const state = {
   sculptRadius: 0.12,
   sculptStrength: 0.45,
   sculptSym: true,
-  cull: true,
+  cull: false,
   mannequin: true,
   bones: true,
   wire: false,
@@ -2312,10 +2311,10 @@ window.addEventListener('resize', resize3DCanvas);
 function projectPoint(x, y, z, w, h) {
   const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-  const rx = x * cy - z * sy;
-  const rz0 = x * sy + z * cy;
-  const ry = y * cp - rz0 * sp;
-  const rz = y * sp + rz0 * cp + cam.dist;
+  const rx = x * cy + z * sy;
+  const ry = -x * sy * sp + y * cp + z * cy * sp;
+  const fwd = -x * sy * cp - y * sp + z * cy * cp;
+  const rz = cam.dist - fwd;
   const safeZ = Math.max(0.05, rz);
   const fov = Math.min(w, h) * 1.15;
   return {
@@ -2386,8 +2385,6 @@ function renderLoop(now) {
     const sortedTris = state.tris.map((t, triIdx) => {
       const a = projVerts[t[0]], b = projVerts[t[1]], c = projVerts[t[2]];
       if (!a || !b || !c) return null;
-      const cross2D = (b.sx - a.sx) * (c.sy - a.sy) - (b.sy - a.sy) * (c.sx - a.sx);
-      if (state.cull && cross2D >= 0) return null;
       return { a, b, c, triIdx, depth: (a.z + b.z + c.z) / 3 };
     }).filter(Boolean).sort((p, q) => q.depth - p.depth);
     lastSortedTris = sortedTris;
