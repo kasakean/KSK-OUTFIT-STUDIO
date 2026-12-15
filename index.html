@@ -229,8 +229,8 @@
         <button onclick="setCamView(Math.PI/2, 0.12)">Samping</button>
       </div>
       <div class="hud-bottom">
-        <button onclick="cam.dist = Math.max(0.8, cam.dist - 0.3)">Zoom +</button>
-        <button onclick="cam.dist = Math.min(6.5, cam.dist + 0.3)">Zoom -</button>
+        <button onclick="cam.dist = Math.max(0.2, cam.dist - (cam.dist < 1.0 ? 0.12 : 0.3))">Zoom +</button>
+        <button onclick="cam.dist = Math.min(6.5, cam.dist + (cam.dist < 1.0 ? 0.12 : 0.3))">Zoom -</button>
         <button onclick="resetCam()">Reset View</button>
       </div>
     </div>
@@ -2316,7 +2316,7 @@ function projectPoint(x, y, z, w, h) {
   const rz0 = x * sy + z * cy;
   const ry = y * cp - rz0 * sp;
   const rz = y * sp + rz0 * cp + cam.dist;
-  const safeZ = Math.max(0.25, rz);
+  const safeZ = Math.max(0.05, rz);
   const fov = Math.min(w, h) * 1.15;
   return {
     sx: w * 0.5 + ((rx + cam.panX) * fov) / safeZ,
@@ -2939,7 +2939,7 @@ view3d.addEventListener('wheel', e => {
       return;
     }
   }
-  cam.dist = Math.max(0.8, Math.min(6.5, cam.dist + e.deltaY * 0.002));
+  cam.dist = Math.max(0.2, Math.min(6.5, cam.dist + e.deltaY * (cam.dist < 1.0 ? 0.0008 : 0.002)));
 }, { passive: false });
 
 function setCamView(yaw, pitch) { cam.yaw = yaw; cam.pitch = pitch; cam.panX = 0; cam.panY = 0.12; }
