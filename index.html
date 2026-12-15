@@ -802,11 +802,16 @@ async function parseYtdToCanvases(arrayBuffer) {
   if (dv.byteLength < 32 || dv.getUint32(0, true) !== 0x37435352) {
     throw new Error('File .YTD bukan format RSC7 yang valid');
   }
-  sysSizeGlobal = getRSC7Size(dv.getUint32(8, true));
-  const gfxSize = getRSC7Size(dv.getUint32(12, true));
+  const sysUnits = getRSC7Units(dv.getUint32(8, true));
+  const gfxUnits = getRSC7Units(dv.getUint32(12, true));
   const raw = await inflateRawOrZlib(new Uint8Array(arrayBuffer, 16));
-  if (gfxSize > 0 && raw.length > gfxSize && sysSizeGlobal + gfxSize !== raw.length) {
-    sysSizeGlobal = raw.length - gfxSize;
+  const matchedBase = [0x2000, 0x1000, 0x800, 0x400, 0x200].find(b => b * (sysUnits + gfxUnits) === raw.length);
+  if (matchedBase) {
+    sysSizeGlobal = matchedBase * sysUnits;
+  } else if (sysUnits + gfxUnits > 0) {
+    sysSizeGlobal = Math.round(raw.length * sysUnits / (sysUnits + gfxUnits));
+  } else {
+    sysSizeGlobal = getRSC7Size(dv.getUint32(8, true));
   }
   const tdv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const texListPtr = readPtr(tdv, 0x30);
@@ -1827,11 +1832,15 @@ async function inflateRawOrZlib(u8) {
   throw new Error('Header RSC7 terenkripsi (FiveM Escrow) atau format tidak valid');
 }
 
-function getRSC7Size(flags) {
+function getRSC7Units(flags) {
   const s0 = ((flags >> 27) & 0x1) << 0, s1 = ((flags >> 26) & 0x1) << 1, s2 = ((flags >> 25) & 0x1) << 2;
   const s3 = ((flags >> 24) & 0x1) << 3, s4 = ((flags >> 17) & 0x7F) << 4, s5 = ((flags >> 11) & 0x3F) << 5;
   const s6 = ((flags >> 7) & 0xF) << 6, s7 = ((flags >> 5) & 0x3) << 7, s8 = ((flags >> 4) & 0x1) << 8;
-  return (0x2000 << (flags & 0xF)) * (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8);
+  return (1 << (flags & 0xF)) * (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8);
+}
+
+function getRSC7Size(flags) {
+  return 0x2000 * getRSC7Units(flags);
 }
 
 let sysSizeGlobal = 0;
