@@ -138,7 +138,7 @@
       </div>
       <div class="row">
         <button onclick="mirrorMeshX()" style="flex:1">Mirror 3D (Kiri/Kanan)</button>
-        <button class="primary" style="flex:1" onclick="runAutoRig(true)">Re-Rig Auto 26 Tulang</button>
+        <button class="primary" style="flex:1" onclick="runAutoRig(true)">Re-Rig Auto 128 Tulang</button>
       </div>
     </div>
 
@@ -151,15 +151,16 @@
       </div>
       <div class="row">
         <select id="baseBoneSelect" onchange="syncBaseBoneSliders()" style="flex:1;">
-          <option value="9">Bahu (UpperArm)</option>
-          <option value="10">Siku (Forearm)</option>
-          <option value="8">Selangka (Clavicle)</option>
-          <option value="18">Paha (Thigh)</option>
-          <option value="19">Lutut (Calf)</option>
-          <option value="2">Pinggang (Spine0)</option>
-          <option value="4">Dada (Spine2)</option>
-          <option value="6">Leher (Neck)</option>
-          <option value="0">Pelvis (Root)</option>
+          <option value="40">Bahu (UpperArm)</option>
+          <option value="41">Siku (Forearm)</option>
+          <option value="39">Selangka (Clavicle)</option>
+          <option value="2">Paha (Thigh)</option>
+          <option value="3">Lutut (Calf)</option>
+          <option value="35">Pinggang (Spine0)</option>
+          <option value="37">Dada (Spine2)</option>
+          <option value="97">Leher (Neck)</option>
+          <option value="98">Kepala (Head)</option>
+          <option value="1">Pelvis (Root)</option>
         </select>
         <button onclick="applySims4BaseBonePreset()" title="Sesuaikan bahu & lengan ke pose baju Sims 4">Preset Sims 4</button>
         <button onclick="resetBaseSkeletonRots()" title="Kembalikan tulang base ke A-Pose GTA V">↺ Reset</button>
@@ -186,7 +187,7 @@
         <button id="btnUndoMesh" onclick="undoMeshDelete()" style="display:none;" title="Batalkan penghapusan mesh (Ctrl+Z)">↺ Undo</button>
         <button id="btnDecal3D" class="active" onclick="toggleOpt('decal3D', this)" title="Klik/drag langsung di baju 3D untuk menggeser logo atau teks">Atur Decal 3D</button>
         <button id="btnMannequin" class="active" onclick="toggleOpt('mannequin', this)">Manekin</button>
-        <button id="btnBones" class="active" onclick="toggleOpt('bones', this)">Tulang (26)</button>
+        <button id="btnBones" class="active" onclick="toggleOpt('bones', this)">Tulang (128)</button>
         <button id="btnWire" onclick="toggleOpt('wire', this)">Wireframe</button>
         <button id="btnHeat" onclick="toggleOpt('heat', this)">Heatmap</button>
         <button id="btnSpin" onclick="toggleOpt('spin', this)">Auto-Putar</button>
@@ -349,47 +350,150 @@ const state = {
 
 const cam = { yaw: 0.25, pitch: 0.12, dist: 2.45, panX: 0, panY: 0.12, dragging: false, mode: 'orbit', lx: 0, ly: 0 };
 
-// Standard 26 GTA V Freemode Ped Bones (Viewport space: X = GTA X, Y = GTA Z Up, Z = -GTA Y Front)
+// Full 128 GTA V Freemode Ped Bones from mp_m_freemode_01.yft (Viewport space: X = GTA X, Y = GTA Z Up, Z = -GTA Y Front)
 function getBaseSkeleton(isFemale = false) {
   const s = isFemale ? 0.93 : 1.0;
-  const shW = isFemale ? 0.145 : 0.175;
   return [
-    { id: 0,  name: 'SKEL_Pelvis',      parent: -1, pos: [0, 0.00, 0.00] },
-    { id: 1,  name: 'SKEL_Spine_Root',  parent: 0,  pos: [0, 0.07 * s, 0.00] },
-    { id: 2,  name: 'SKEL_Spine0',      parent: 1,  pos: [0, 0.16 * s, 0.01] },
-    { id: 3,  name: 'SKEL_Spine1',      parent: 2,  pos: [0, 0.28 * s, 0.01] },
-    { id: 4,  name: 'SKEL_Spine2',      parent: 3,  pos: [0, 0.40 * s, 0.01] },
-    { id: 5,  name: 'SKEL_Spine3',      parent: 4,  pos: [0, 0.51 * s, 0.01] },
-    { id: 6,  name: 'SKEL_Neck_1',      parent: 5,  pos: [0, 0.61 * s, 0.00] },
-    { id: 7,  name: 'SKEL_Head',        parent: 6,  pos: [0, 0.72 * s, 0.02] },
-    // Left Arm (+X)
-    { id: 8,  name: 'SKEL_L_Clavicle',  parent: 5,  pos: [0.075 * s, 0.52 * s, 0.00] },
-    { id: 9,  name: 'SKEL_L_UpperArm',  parent: 8,  pos: [shW,       0.50 * s, 0.00] },
-    { id: 10, name: 'SKEL_L_Forearm',   parent: 9,  pos: [shW + 0.135 * s, 0.28 * s, 0.01] },
-    { id: 11, name: 'SKEL_L_Hand',      parent: 10, pos: [shW + 0.245 * s, 0.07 * s, 0.04] },
-    { id: 12, name: 'RB_L_ArmRoll',     parent: 9,  pos: [shW + 0.068 * s, 0.39 * s, 0.005] },
-    // Right Arm (-X)
-    { id: 13, name: 'SKEL_R_Clavicle',  parent: 5,  pos: [-0.075 * s, 0.52 * s, 0.00] },
-    { id: 14, name: 'SKEL_R_UpperArm',  parent: 13, pos: [-shW,       0.50 * s, 0.00] },
-    { id: 15, name: 'SKEL_R_Forearm',   parent: 14, pos: [-(shW + 0.135 * s), 0.28 * s, 0.01] },
-    { id: 16, name: 'SKEL_R_Hand',      parent: 15, pos: [-(shW + 0.245 * s), 0.07 * s, 0.04] },
-    { id: 17, name: 'RB_R_ArmRoll',     parent: 14, pos: [-(shW + 0.068 * s), 0.39 * s, 0.005] },
-    // Left Leg (+X)
-    { id: 18, name: 'SKEL_L_Thigh',     parent: 0,  pos: [0.095 * s, -0.05 * s, 0.00] },
-    { id: 19, name: 'SKEL_L_Calf',      parent: 18, pos: [0.100 * s, -0.45 * s, -0.02] },
-    { id: 20, name: 'SKEL_L_Foot',      parent: 19, pos: [0.100 * s, -0.85 * s, 0.04] },
-    { id: 21, name: 'RB_L_ThighRoll',   parent: 18, pos: [0.098 * s, -0.25 * s, -0.01] },
-    // Right Leg (-X)
-    { id: 22, name: 'SKEL_R_Thigh',     parent: 0,  pos: [-0.095 * s, -0.05 * s, 0.00] },
-    { id: 23, name: 'SKEL_R_Calf',      parent: 22, pos: [-0.100 * s, -0.45 * s, -0.02] },
-    { id: 24, name: 'SKEL_R_Foot',      parent: 23, pos: [-0.100 * s, -0.85 * s, 0.04] },
-    { id: 25, name: 'RB_R_ThighRoll',   parent: 22, pos: [-0.098 * s, -0.25 * s, -0.01] }
+    { id: 0, tag: 0, name: 'SKEL_ROOT', parent: -1, pos: [-0.0000 * s, -0.0187 * s, -0.0071 * s] },
+    { id: 1, tag: 1, name: 'SKEL_Pelvis', parent: 0, pos: [0.0000 * s, -0.0187 * s, -0.0071 * s] },
+    { id: 2, tag: 2, name: 'SKEL_L_Thigh', parent: 1, pos: [0.0961 * s, -0.0922 * s, -0.0073 * s] },
+    { id: 3, tag: 3, name: 'SKEL_L_Calf', parent: 2, pos: [0.1274 * s, -0.4972 * s, -0.0242 * s] },
+    { id: 4, tag: 4, name: 'SKEL_L_Foot', parent: 3, pos: [0.1585 * s, -0.9076 * s, -0.0586 * s] },
+    { id: 5, tag: 5, name: 'SKEL_L_Toe0', parent: 4, pos: [0.1645 * s, -0.9577 * s, 0.0948 * s] },
+    { id: 6, tag: 6, name: 'IK_L_Foot', parent: 4, pos: [0.1615 * s, -1.0001 * s, 0.0181 * s] },
+    { id: 7, tag: 7, name: 'PH_L_Foot', parent: 4, pos: [0.1615 * s, -1.0001 * s, 0.0181 * s] },
+    { id: 8, tag: 8, name: 'EO_L_Foot', parent: 4, pos: [0.1585 * s, -0.9076 * s, -0.0586 * s] },
+    { id: 9, tag: 9, name: 'EO_L_Toe', parent: 8, pos: [0.1622 * s, -1.0442 * s, 0.0355 * s] },
+    { id: 10, tag: 10, name: 'MH_L_CalfBack', parent: 3, pos: [0.1282 * s, -0.5572 * s, -0.1257 * s] },
+    { id: 11, tag: 11, name: 'MH_L_Knee', parent: 2, pos: [0.1269 * s, -0.4907 * s, -0.0239 * s] },
+    { id: 12, tag: 12, name: 'SM_L_Skirt', parent: 2, pos: [0.1888 * s, -0.1136 * s, -0.0038 * s] },
+    { id: 13, tag: 13, name: 'MH_L_ThighBack', parent: 2, pos: [0.1185 * s, -0.4321 * s, -0.1205 * s] },
+    { id: 14, tag: 14, name: 'SKEL_R_Thigh', parent: 1, pos: [-0.0961 * s, -0.0922 * s, -0.0073 * s] },
+    { id: 15, tag: 15, name: 'SKEL_R_Calf', parent: 14, pos: [-0.1274 * s, -0.4972 * s, -0.0242 * s] },
+    { id: 16, tag: 16, name: 'SKEL_R_Foot', parent: 15, pos: [-0.1585 * s, -0.9076 * s, -0.0586 * s] },
+    { id: 17, tag: 17, name: 'SKEL_R_Toe0', parent: 16, pos: [-0.1645 * s, -0.9577 * s, 0.0948 * s] },
+    { id: 18, tag: 18, name: 'IK_R_Foot', parent: 16, pos: [-0.1615 * s, -1.0001 * s, 0.0181 * s] },
+    { id: 19, tag: 19, name: 'PH_R_Foot', parent: 16, pos: [-0.1615 * s, -1.0001 * s, 0.0181 * s] },
+    { id: 20, tag: 20, name: 'EO_R_Foot', parent: 16, pos: [-0.1585 * s, -0.9076 * s, -0.0586 * s] },
+    { id: 21, tag: 21, name: 'EO_R_Toe', parent: 20, pos: [-0.1622 * s, -1.0447 * s, 0.0352 * s] },
+    { id: 22, tag: 22, name: 'MH_R_CalfBack', parent: 15, pos: [-0.1277 * s, -0.5529 * s, -0.1281 * s] },
+    { id: 23, tag: 23, name: 'MH_R_Knee', parent: 14, pos: [-0.1269 * s, -0.4907 * s, -0.0239 * s] },
+    { id: 24, tag: 24, name: 'SM_R_Skirt', parent: 14, pos: [-0.1888 * s, -0.1136 * s, -0.0038 * s] },
+    { id: 25, tag: 25, name: 'MH_R_ThighBack', parent: 14, pos: [-0.1185 * s, -0.4321 * s, -0.1205 * s] },
+    { id: 26, tag: 26, name: 'RB_L_ThighRoll', parent: 1, pos: [0.0961 * s, -0.0922 * s, -0.0073 * s] },
+    { id: 27, tag: 27, name: 'RB_R_ThighRoll', parent: 1, pos: [-0.0961 * s, -0.0922 * s, -0.0073 * s] },
+    { id: 28, tag: 28, name: 'SM_M_BackSkirtRoll', parent: 1, pos: [-0.0000 * s, -0.0235 * s, -0.1090 * s] },
+    { id: 29, tag: 29, name: 'SM_L_BackSkirtRoll', parent: 28, pos: [0.0961 * s, -0.0235 * s, -0.1090 * s] },
+    { id: 30, tag: 30, name: 'SM_R_BackSkirtRoll', parent: 28, pos: [-0.0961 * s, -0.0235 * s, -0.1090 * s] },
+    { id: 31, tag: 31, name: 'SM_M_FrontSkirtRoll', parent: 1, pos: [0.0000 * s, 0.0011 * s, 0.1114 * s] },
+    { id: 32, tag: 32, name: 'SM_L_FrontSkirtRoll', parent: 31, pos: [0.0961 * s, 0.0011 * s, 0.1114 * s] },
+    { id: 33, tag: 33, name: 'SM_R_FrontSkirtRoll', parent: 31, pos: [-0.0961 * s, 0.0011 * s, 0.1114 * s] },
+    { id: 34, tag: 34, name: 'SKEL_Spine_Root', parent: 0, pos: [0.0000 * s, -0.0187 * s, -0.0071 * s] },
+    { id: 35, tag: 35, name: 'SKEL_Spine0', parent: 34, pos: [-0.0000 * s, 0.0000 * s, -0.0172 * s] },
+    { id: 36, tag: 36, name: 'SKEL_Spine1', parent: 35, pos: [-0.0000 * s, 0.0845 * s, -0.0253 * s] },
+    { id: 37, tag: 37, name: 'SKEL_Spine2', parent: 36, pos: [-0.0000 * s, 0.1704 * s, -0.0259 * s] },
+    { id: 38, tag: 38, name: 'SKEL_Spine3', parent: 37, pos: [0.0000 * s, 0.2831 * s, -0.0320 * s] },
+    { id: 39, tag: 39, name: 'SKEL_L_Clavicle', parent: 38, pos: [0.0319 * s, 0.5007 * s, 0.0071 * s] },
+    { id: 40, tag: 40, name: 'SKEL_L_UpperArm', parent: 39, pos: [0.1996 * s, 0.4588 * s, -0.0496 * s] },
+    { id: 41, tag: 41, name: 'SKEL_L_Forearm', parent: 40, pos: [0.3488 * s, 0.2289 * s, -0.0562 * s] },
+    { id: 42, tag: 42, name: 'SKEL_L_Hand', parent: 41, pos: [0.4897 * s, 0.0118 * s, -0.0420 * s] },
+    { id: 43, tag: 43, name: 'SKEL_L_Finger00', parent: 42, pos: [0.5026 * s, -0.0091 * s, -0.0178 * s] },
+    { id: 44, tag: 44, name: 'SKEL_L_Finger01', parent: 43, pos: [0.5142 * s, -0.0553 * s, 0.0123 * s] },
+    { id: 45, tag: 45, name: 'SKEL_L_Finger02', parent: 44, pos: [0.5235 * s, -0.0887 * s, 0.0221 * s] },
+    { id: 46, tag: 46, name: 'MH_L_Finger00', parent: 44, pos: [0.5210 * s, -0.0798 * s, 0.0143 * s] },
+    { id: 47, tag: 47, name: 'MH_L_FingerBulge00', parent: 43, pos: [0.5103 * s, -0.0577 * s, -0.0156 * s] },
+    { id: 48, tag: 48, name: 'SKEL_L_Finger10', parent: 42, pos: [0.5645 * s, -0.0648 * s, -0.0070 * s] },
+    { id: 49, tag: 49, name: 'SKEL_L_Finger11', parent: 48, pos: [0.5847 * s, -0.1074 * s, -0.0032 * s] },
+    { id: 50, tag: 50, name: 'SKEL_L_Finger12', parent: 49, pos: [0.5834 * s, -0.1314 * s, -0.0018 * s] },
+    { id: 51, tag: 51, name: 'MH_L_Finger10', parent: 48, pos: [0.5692 * s, -0.0978 * s, -0.0062 * s] },
+    { id: 52, tag: 52, name: 'SKEL_L_Finger20', parent: 42, pos: [0.5664 * s, -0.0647 * s, -0.0310 * s] },
+    { id: 53, tag: 53, name: 'SKEL_L_Finger21', parent: 52, pos: [0.5794 * s, -0.1148 * s, -0.0300 * s] },
+    { id: 54, tag: 54, name: 'SKEL_L_Finger22', parent: 53, pos: [0.5743 * s, -0.1472 * s, -0.0284 * s] },
+    { id: 55, tag: 55, name: 'SKEL_L_Finger30', parent: 42, pos: [0.5558 * s, -0.0656 * s, -0.0540 * s] },
+    { id: 56, tag: 56, name: 'SKEL_L_Finger31', parent: 55, pos: [0.5694 * s, -0.1079 * s, -0.0574 * s] },
+    { id: 57, tag: 57, name: 'SKEL_L_Finger32', parent: 56, pos: [0.5640 * s, -0.1380 * s, -0.0555 * s] },
+    { id: 58, tag: 58, name: 'SKEL_L_Finger40', parent: 42, pos: [0.5403 * s, -0.0691 * s, -0.0707 * s] },
+    { id: 59, tag: 59, name: 'SKEL_L_Finger41', parent: 58, pos: [0.5569 * s, -0.1028 * s, -0.0779 * s] },
+    { id: 60, tag: 60, name: 'SKEL_L_Finger42', parent: 59, pos: [0.5532 * s, -0.1251 * s, -0.0740 * s] },
+    { id: 61, tag: 61, name: 'PH_L_Hand', parent: 42, pos: [0.5193 * s, -0.0338 * s, -0.0390 * s] },
+    { id: 62, tag: 62, name: 'IK_L_Hand', parent: 42, pos: [0.5193 * s, -0.0338 * s, -0.0390 * s] },
+    { id: 63, tag: 63, name: 'MH_L_FingerTop00', parent: 42, pos: [0.5396 * s, -0.0481 * s, 0.0044 * s] },
+    { id: 64, tag: 64, name: 'MH_L_HandSide', parent: 42, pos: [0.5085 * s, -0.0390 * s, -0.0727 * s] },
+    { id: 65, tag: 65, name: 'RB_L_ForeArmRoll', parent: 41, pos: [0.4192 * s, 0.1203 * s, -0.0491 * s] },
+    { id: 66, tag: 66, name: 'RB_L_ArmRoll', parent: 40, pos: [0.1996 * s, 0.4588 * s, -0.0496 * s] },
+    { id: 67, tag: 67, name: 'MH_L_Elbow', parent: 40, pos: [0.3492 * s, 0.2282 * s, -0.0562 * s] },
+    { id: 68, tag: 68, name: 'SKEL_R_Clavicle', parent: 38, pos: [-0.0319 * s, 0.5007 * s, 0.0071 * s] },
+    { id: 69, tag: 69, name: 'SKEL_R_UpperArm', parent: 68, pos: [-0.1996 * s, 0.4588 * s, -0.0496 * s] },
+    { id: 70, tag: 70, name: 'SKEL_R_Forearm', parent: 69, pos: [-0.3488 * s, 0.2289 * s, -0.0562 * s] },
+    { id: 71, tag: 71, name: 'SKEL_R_Hand', parent: 70, pos: [-0.4897 * s, 0.0118 * s, -0.0420 * s] },
+    { id: 72, tag: 72, name: 'SKEL_R_Finger00', parent: 71, pos: [-0.5026 * s, -0.0091 * s, -0.0178 * s] },
+    { id: 73, tag: 73, name: 'SKEL_R_Finger01', parent: 72, pos: [-0.5142 * s, -0.0553 * s, 0.0123 * s] },
+    { id: 74, tag: 74, name: 'SKEL_R_Finger02', parent: 73, pos: [-0.5235 * s, -0.0887 * s, 0.0221 * s] },
+    { id: 75, tag: 75, name: 'MH_R_Finger00', parent: 73, pos: [-0.5210 * s, -0.0798 * s, 0.0143 * s] },
+    { id: 76, tag: 76, name: 'MH_R_FingerBulge00', parent: 72, pos: [-0.5103 * s, -0.0577 * s, -0.0156 * s] },
+    { id: 77, tag: 77, name: 'SKEL_R_Finger10', parent: 71, pos: [-0.5645 * s, -0.0648 * s, -0.0070 * s] },
+    { id: 78, tag: 78, name: 'SKEL_R_Finger11', parent: 77, pos: [-0.5847 * s, -0.1074 * s, -0.0032 * s] },
+    { id: 79, tag: 79, name: 'SKEL_R_Finger12', parent: 78, pos: [-0.5834 * s, -0.1314 * s, -0.0018 * s] },
+    { id: 80, tag: 80, name: 'MH_R_Finger10', parent: 77, pos: [-0.5692 * s, -0.0978 * s, -0.0062 * s] },
+    { id: 81, tag: 81, name: 'SKEL_R_Finger20', parent: 71, pos: [-0.5664 * s, -0.0647 * s, -0.0310 * s] },
+    { id: 82, tag: 82, name: 'SKEL_R_Finger21', parent: 81, pos: [-0.5794 * s, -0.1148 * s, -0.0300 * s] },
+    { id: 83, tag: 83, name: 'SKEL_R_Finger22', parent: 82, pos: [-0.5743 * s, -0.1472 * s, -0.0284 * s] },
+    { id: 84, tag: 84, name: 'SKEL_R_Finger30', parent: 71, pos: [-0.5558 * s, -0.0656 * s, -0.0540 * s] },
+    { id: 85, tag: 85, name: 'SKEL_R_Finger31', parent: 84, pos: [-0.5694 * s, -0.1079 * s, -0.0574 * s] },
+    { id: 86, tag: 86, name: 'SKEL_R_Finger32', parent: 85, pos: [-0.5640 * s, -0.1380 * s, -0.0555 * s] },
+    { id: 87, tag: 87, name: 'SKEL_R_Finger40', parent: 71, pos: [-0.5403 * s, -0.0691 * s, -0.0707 * s] },
+    { id: 88, tag: 88, name: 'SKEL_R_Finger41', parent: 87, pos: [-0.5569 * s, -0.1028 * s, -0.0779 * s] },
+    { id: 89, tag: 89, name: 'SKEL_R_Finger42', parent: 88, pos: [-0.5532 * s, -0.1251 * s, -0.0740 * s] },
+    { id: 90, tag: 90, name: 'PH_R_Hand', parent: 71, pos: [-0.5193 * s, -0.0338 * s, -0.0390 * s] },
+    { id: 91, tag: 91, name: 'IK_R_Hand', parent: 71, pos: [-0.5193 * s, -0.0338 * s, -0.0390 * s] },
+    { id: 92, tag: 92, name: 'MH_R_FingerTop00', parent: 71, pos: [-0.5396 * s, -0.0481 * s, 0.0044 * s] },
+    { id: 93, tag: 93, name: 'MH_R_HandSide', parent: 71, pos: [-0.5085 * s, -0.0390 * s, -0.0727 * s] },
+    { id: 94, tag: 94, name: 'RB_R_ForeArmRoll', parent: 70, pos: [-0.4192 * s, 0.1203 * s, -0.0491 * s] },
+    { id: 95, tag: 95, name: 'RB_R_ArmRoll', parent: 69, pos: [-0.1996 * s, 0.4588 * s, -0.0496 * s] },
+    { id: 96, tag: 96, name: 'MH_R_Elbow', parent: 69, pos: [-0.3492 * s, 0.2282 * s, -0.0562 * s] },
+    { id: 97, tag: 97, name: 'SKEL_Neck_1', parent: 38, pos: [0.0000 * s, 0.5316 * s, -0.0289 * s] },
+    { id: 98, tag: 98, name: 'SKEL_Head', parent: 97, pos: [0.0000 * s, 0.6417 * s, -0.0030 * s] },
+    { id: 99, tag: 99, name: 'IK_Head', parent: 98, pos: [0.0000 * s, 0.6417 * s, -0.0030 * s] },
+    { id: 100, tag: 100, name: 'MH_Hair_Scale', parent: 98, pos: [-0.0000 * s, 0.7348 * s, -0.0038 * s] },
+    { id: 101, tag: 101, name: 'MH_Hair_Crown', parent: 98, pos: [-0.0000 * s, 0.7348 * s, -0.0038 * s] },
+    { id: 102, tag: 102, name: 'FACIAL_facialRoot', parent: 98, pos: [0.0000 * s, 0.6417 * s, -0.0030 * s] },
+    { id: 103, tag: 103, name: 'FB_L_Brow_Out_045', parent: 102, pos: [-0.0103 * s, 0.7105 * s, -0.0039 * s] },
+    { id: 104, tag: 104, name: 'FB_L_Lid_Upper_045', parent: 102, pos: [0.0331 * s, 0.7007 * s, 0.0792 * s] },
+    { id: 105, tag: 105, name: 'FB_L_Eye_045', parent: 102, pos: [0.0329 * s, 0.7021 * s, 0.0773 * s] },
+    { id: 106, tag: 106, name: 'FB_L_CheekBone_045', parent: 102, pos: [0.0090 * s, 0.6927 * s, 0.1002 * s] },
+    { id: 107, tag: 107, name: 'FB_L_Lip_Corner_045', parent: 102, pos: [-0.0143 * s, 0.6418 * s, 0.0272 * s] },
+    { id: 108, tag: 108, name: 'FB_R_Lid_Upper_045', parent: 102, pos: [-0.0331 * s, 0.7007 * s, 0.0792 * s] },
+    { id: 109, tag: 109, name: 'FB_R_Eye_045', parent: 102, pos: [-0.0329 * s, 0.7021 * s, 0.0773 * s] },
+    { id: 110, tag: 110, name: 'FB_R_CheekBone_045', parent: 102, pos: [-0.0090 * s, 0.6927 * s, 0.1002 * s] },
+    { id: 111, tag: 111, name: 'FB_R_Brow_Out_045', parent: 102, pos: [0.0103 * s, 0.7105 * s, -0.0039 * s] },
+    { id: 112, tag: 112, name: 'FB_R_Lip_Corner_045', parent: 102, pos: [0.0143 * s, 0.6418 * s, 0.0272 * s] },
+    { id: 113, tag: 113, name: 'FB_Brow_Centre_045', parent: 102, pos: [0.0000 * s, 0.7076 * s, -0.0196 * s] },
+    { id: 114, tag: 114, name: 'FB_UpperLipRoot_045', parent: 102, pos: [0.0000 * s, 0.6469 * s, 0.0520 * s] },
+    { id: 115, tag: 115, name: 'FB_UpperLip_045', parent: 114, pos: [-0.0000 * s, 0.6466 * s, 0.1048 * s] },
+    { id: 116, tag: 116, name: 'FB_L_Lip_Top_045', parent: 115, pos: [0.0039 * s, 0.6379 * s, 0.1068 * s] },
+    { id: 117, tag: 117, name: 'FB_R_Lip_Top_045', parent: 115, pos: [-0.0039 * s, 0.6379 * s, 0.1068 * s] },
+    { id: 118, tag: 118, name: 'FB_Jaw_045', parent: 102, pos: [0.0000 * s, 0.6521 * s, 0.0223 * s] },
+    { id: 119, tag: 119, name: 'FB_LowerLipRoot_045', parent: 118, pos: [-0.0000 * s, 0.6138 * s, 0.0551 * s] },
+    { id: 120, tag: 120, name: 'FB_LowerLip_045', parent: 119, pos: [-0.0000 * s, 0.6139 * s, 0.0969 * s] },
+    { id: 121, tag: 121, name: 'FB_L_Lip_Bot_045', parent: 120, pos: [0.0038 * s, 0.6246 * s, 0.1040 * s] },
+    { id: 122, tag: 122, name: 'FB_R_Lip_Bot_045', parent: 120, pos: [-0.0038 * s, 0.6246 * s, 0.1040 * s] },
+    { id: 123, tag: 123, name: 'FB_Tongue_045', parent: 119, pos: [-0.0000 * s, 0.6255 * s, 0.0581 * s] },
+    { id: 124, tag: 124, name: 'RB_Neck_1', parent: 97, pos: [0.0000 * s, 0.5866 * s, -0.0160 * s] },
+    { id: 125, tag: 125, name: 'SPR_L_Breast', parent: 38, pos: [0.0945 * s, 0.2805 * s, 0.1547 * s] },
+    { id: 126, tag: 126, name: 'SPR_R_Breast', parent: 38, pos: [-0.0945 * s, 0.2805 * s, 0.1547 * s] },
+    { id: 127, tag: 127, name: 'IK_Root', parent: 0, pos: [0.0000 * s, -0.0187 * s, -0.0071 * s] }
   ];
 }
 
 let BONE_DEFS = getBaseSkeleton(false);
-let baseJointRots = Array.from({ length: 26 }, () => [0, 0, 0]);
-const BASE_LR_MIRROR = { 8:13, 13:8, 9:14, 14:9, 10:15, 15:10, 11:16, 16:11, 12:17, 17:12, 18:22, 22:18, 19:23, 23:19, 20:24, 24:20, 21:25, 25:21 };
+let baseJointRots = Array.from({ length: BONE_DEFS.length }, () => [0, 0, 0]);
+const BASE_LR_MIRROR = {};
+BONE_DEFS.forEach(b => {
+  if (b.name.includes('_L_')) {
+    const rBone = BONE_DEFS.find(x => x.name === b.name.replace('_L_', '_R_'));
+    if (rBone) { BASE_LR_MIRROR[b.id] = rBone.id; BASE_LR_MIRROR[rBone.id] = b.id; }
+  }
+});
 
 function rebuildBaseSkeleton() {
   const isFem = document.getElementById('pedType')?.value === 'mp_f_freemode_01';
@@ -419,7 +523,7 @@ function rebuildBaseSkeleton() {
 }
 
 function syncBaseBoneSliders() {
-  const id = Number(document.getElementById('baseBoneSelect')?.value || 9);
+  const id = Number(document.getElementById('baseBoneSelect')?.value || 40);
   const r = baseJointRots[id] || [0, 0, 0];
   const deg = (rad) => Math.round((rad * 180) / Math.PI);
   document.getElementById('baseRotX').value = deg(r[0]);
@@ -431,7 +535,7 @@ function syncBaseBoneSliders() {
 }
 
 function onBaseBoneSliderChange() {
-  const id = Number(document.getElementById('baseBoneSelect')?.value || 9);
+  const id = Number(document.getElementById('baseBoneSelect')?.value || 40);
   const rxDeg = Number(document.getElementById('baseRotX')?.value || 0);
   const ryDeg = Number(document.getElementById('baseRotY')?.value || 0);
   const rzDeg = Number(document.getElementById('baseRotZ')?.value || 0);
@@ -451,21 +555,21 @@ function onBaseBoneSliderChange() {
 }
 
 function applySims4BaseBonePreset() {
-  baseJointRots = Array.from({ length: 26 }, () => [0, 0, 0]);
+  baseJointRots = Array.from({ length: BONE_DEFS.length }, () => [0, 0, 0]);
   const toRad = (d) => (d * Math.PI) / 180;
   // Bahu Sims 4 lebih terbuka/lebar (~22° ke atas) dibanding A-Pose GTA V
-  baseJointRots[9]  = [0, 0, toRad(22)];
-  baseJointRots[14] = [0, 0, toRad(-22)];
-  baseJointRots[10] = [0, 0, toRad(6)];
-  baseJointRots[15] = [0, 0, toRad(-6)];
+  baseJointRots[40] = [0, 0, toRad(22)];
+  baseJointRots[69] = [0, 0, toRad(-22)];
+  baseJointRots[41] = [0, 0, toRad(6)];
+  baseJointRots[70] = [0, 0, toRad(-6)];
   rebuildBaseSkeleton();
   syncBaseBoneSliders();
   if (!state.hasOriginalWeights) runAutoRig(false);
-  setStatus('Tulangan base disesuaikan ke pose Sims 4. Klik "Re-Rig Auto 26 Tulang" bila ingin mengikat ulang mesh.');
+  setStatus('Tulangan base disesuaikan ke pose Sims 4. Klik "Re-Rig Auto 128 Tulang" bila ingin mengikat ulang mesh.');
 }
 
 function resetBaseSkeletonRots() {
-  baseJointRots = Array.from({ length: 26 }, () => [0, 0, 0]);
+  baseJointRots = Array.from({ length: BONE_DEFS.length }, () => [0, 0, 0]);
   rebuildBaseSkeleton();
   syncBaseBoneSliders();
   if (!state.hasOriginalWeights) runAutoRig(false);
@@ -476,29 +580,29 @@ function mapBoneNameToStandardId(name, fallbackIdx) {
   const clean = (name || '').trim();
   const found = BONE_DEFS.find(b => b.name.toLowerCase() === clean.toLowerCase());
   if (found) return found.id;
-  if (clean.includes('L_UpperArm')) return 9;
-  if (clean.includes('L_Forearm')) return 10;
-  if (clean.includes('L_Hand') || clean.includes('L_Finger')) return 11;
-  if (clean.includes('L_ArmRoll')) return 12;
-  if (clean.includes('L_Clavicle')) return 8;
-  if (clean.includes('R_UpperArm')) return 14;
-  if (clean.includes('R_Forearm')) return 15;
-  if (clean.includes('R_Hand') || clean.includes('R_Finger')) return 16;
-  if (clean.includes('R_ArmRoll')) return 17;
-  if (clean.includes('R_Clavicle')) return 13;
-  if (clean.includes('Spine3')) return 5;
-  if (clean.includes('Spine2')) return 4;
-  if (clean.includes('Spine1')) return 3;
-  if (clean.includes('Spine0')) return 2;
-  if (clean.includes('Spine_Root')) return 1;
-  if (clean.includes('Neck')) return 6;
-  if (clean.includes('Head')) return 7;
-  if (clean.includes('L_Thigh')) return 18;
-  if (clean.includes('L_Calf')) return 19;
-  if (clean.includes('L_Foot')) return 20;
-  if (clean.includes('R_Thigh')) return 22;
-  if (clean.includes('R_Calf')) return 23;
-  if (clean.includes('R_Foot')) return 24;
+  if (clean.includes('L_UpperArm')) return 40;
+  if (clean.includes('L_Forearm')) return 41;
+  if (clean.includes('L_Hand') || clean.includes('L_Finger')) return 42;
+  if (clean.includes('L_ArmRoll')) return 66;
+  if (clean.includes('L_Clavicle')) return 39;
+  if (clean.includes('R_UpperArm')) return 69;
+  if (clean.includes('R_Forearm')) return 70;
+  if (clean.includes('R_Hand') || clean.includes('R_Finger')) return 71;
+  if (clean.includes('R_ArmRoll')) return 95;
+  if (clean.includes('R_Clavicle')) return 68;
+  if (clean.includes('Spine3')) return 38;
+  if (clean.includes('Spine2')) return 37;
+  if (clean.includes('Spine1')) return 36;
+  if (clean.includes('Spine0')) return 35;
+  if (clean.includes('Spine_Root')) return 34;
+  if (clean.includes('Neck')) return 97;
+  if (clean.includes('Head')) return 98;
+  if (clean.includes('L_Thigh')) return 2;
+  if (clean.includes('L_Calf')) return 3;
+  if (clean.includes('L_Foot')) return 4;
+  if (clean.includes('R_Thigh')) return 14;
+  if (clean.includes('R_Calf')) return 15;
+  if (clean.includes('R_Foot')) return 16;
   return Math.max(0, Math.min(BONE_DEFS.length - 1, fallbackIdx || 0));
 }
 
@@ -900,10 +1004,9 @@ function flipUVHorizontal() {
   setStatus('UV U (Kiri/Kanan) dibalik.');
 }
 function mirrorMeshX() {
-  const SWAP_LR = { 8:13, 13:8, 9:14, 14:9, 10:15, 15:10, 11:16, 16:11, 12:17, 17:12, 18:22, 22:18, 19:23, 23:19, 20:24, 24:20, 21:25, 25:21 };
   state.verts.forEach(v => {
     v.x = -v.x;
-    if (v.bones) v.bones = v.bones.map(b => SWAP_LR[b] !== undefined ? SWAP_LR[b] : b);
+    if (v.bones) v.bones = v.bones.map(b => BASE_LR_MIRROR[b] !== undefined ? BASE_LR_MIRROR[b] : b);
   });
   state.tris.forEach(t => { const tmp = t[1]; t[1] = t[2]; t[2] = tmp; });
   rebuildTexture();
@@ -1554,32 +1657,32 @@ async function parseSims4Package(arrayBuf, fname) {
   setStatus(`Sukses memuat Sims 4 ${fname}: ${verts.length.toLocaleString()} verts (${lod0Geoms.length} part LOD0)${texApplied ? ` + ${pkgTextureList.length} tekstur bawaan siap pilih` : (texDiag.length ? ` (tex: ${texDiag.join(', ')})` : '')}.`);
 }
 const EPED_BONETAG_TO_STD = {
-  0: 0, 11816: 0, 0x2E28: 0,      // SKEL_ROOT / SKEL_Pelvis
-  57597: 1, 0xE0FD: 1,             // SKEL_Spine_Root
-  23553: 2, 0x5C01: 2,             // SKEL_Spine0
-  24816: 3, 0x60F0: 3,             // SKEL_Spine1
-  24817: 4, 0x60F1: 4,             // SKEL_Spine2
-  24818: 5, 0x60F2: 5,             // SKEL_Spine3
-  39317: 6, 0x9995: 6,             // SKEL_Neck_1
-  31086: 7, 0x796E: 7,             // SKEL_Head
-  64729: 8, 0xFCD9: 8,             // SKEL_L_Clavicle
-  45509: 9, 0xB1C5: 9,             // SKEL_L_UpperArm
-  61163: 10, 0xEEEB: 10,           // SKEL_L_Forearm
-  18905: 11, 0x49D9: 11,           // SKEL_L_Hand
-  5232: 12, 0x1470: 12, 61007: 10, // RB_L_ArmRoll / RB_L_ForeArmRoll
-  10706: 13, 0x29D2: 13,           // SKEL_R_Clavicle
-  40269: 14, 0x9D4D: 14,           // SKEL_R_UpperArm
-  28252: 15, 0x6E5C: 15,           // SKEL_R_Forearm
-  57005: 16, 0xDEAD: 16,           // SKEL_R_Hand
-  37119: 17, 0x90FF: 17, 43810: 15,// RB_R_ArmRoll / RB_R_ForeArmRoll
-  58271: 18, 0xE39F: 18,           // SKEL_L_Thigh
-  63931: 19, 0xF9BB: 19,           // SKEL_L_Calf
-  14201: 20, 0x3779: 20,           // SKEL_L_Foot
-  23639: 21, 0x5C57: 21,           // RB_L_ThighRoll
-  51826: 22, 0xCA72: 22,           // SKEL_R_Thigh
-  36864: 23, 0x9000: 23,           // SKEL_R_Calf
-  52301: 24, 0xCC4D: 24,           // SKEL_R_Foot
-  6442: 25, 0x192A: 25             // RB_R_ThighRoll
+  0: 0, 11816: 1, 0x2E28: 1,       // SKEL_ROOT / SKEL_Pelvis
+  57597: 34, 0xE0FD: 34,           // SKEL_Spine_Root
+  23553: 35, 0x5C01: 35,           // SKEL_Spine0
+  24816: 36, 0x60F0: 36,           // SKEL_Spine1
+  24817: 37, 0x60F1: 37,           // SKEL_Spine2
+  24818: 38, 0x60F2: 38,           // SKEL_Spine3
+  39317: 97, 0x9995: 97,           // SKEL_Neck_1
+  31086: 98, 0x796E: 98,           // SKEL_Head
+  64729: 39, 0xFCD9: 39,           // SKEL_L_Clavicle
+  45509: 40, 0xB1C5: 40,           // SKEL_L_UpperArm
+  61163: 41, 0xEEEB: 41,           // SKEL_L_Forearm
+  18905: 42, 0x49D9: 42,           // SKEL_L_Hand
+  5232: 66, 0x1470: 66, 61007: 65, // RB_L_ArmRoll / RB_L_ForeArmRoll
+  10706: 68, 0x29D2: 68,           // SKEL_R_Clavicle
+  40269: 69, 0x9D4D: 69,           // SKEL_R_UpperArm
+  28252: 70, 0x6E5C: 70,           // SKEL_R_Forearm
+  57005: 71, 0xDEAD: 71,           // SKEL_R_Hand
+  37119: 95, 0x90FF: 95, 43810: 94,// RB_R_ArmRoll / RB_R_ForeArmRoll
+  58271: 2, 0xE39F: 2,             // SKEL_L_Thigh
+  63931: 3, 0xF9BB: 3,             // SKEL_L_Calf
+  14201: 4, 0x3779: 4,             // SKEL_L_Foot
+  23639: 26, 0x5C57: 26,           // RB_L_ThighRoll
+  51826: 14, 0xCA72: 14,           // SKEL_R_Thigh
+  36864: 15, 0x9000: 15,           // SKEL_R_Calf
+  52301: 16, 0xCC4D: 16,           // SKEL_R_Foot
+  6442: 27, 0x192A: 27             // RB_R_ThighRoll
 };
 
 // Memetakan indeks BoneIDs lokal tiap geometry ke tulang studio (0..25)
@@ -1619,29 +1722,25 @@ function resolveGeometryBonePalette(geomVerts, rawBonePairs, bonePalette, xmlBon
     }
   }
 
-  let minY = 1e9;
-  for (let i = 0; i < geomVerts.length; i++) {
-    if (geomVerts[i].y < minY) minY = geomVerts[i].y;
-  }
-  const yShift = minY > 0.45 ? -0.96 : 0;
-
   Object.keys(acc).forEach(liStr => {
     const li = Number(liStr);
     const c = acc[li];
-    if (c.wsum <= 0) { localToStd[li] = 4; return; }
+    if (c.wsum <= 0) { localToStd[li] = 37; return; }
     const cx = c.wx / c.wsum;
-    const cy = (c.wy / c.wsum) + yShift;
+    const cy = c.wy / c.wsum;
     const cz = c.wz / c.wsum;
 
-    let bestId = 4, bestScore = 1e9;
+    let bestId = 37, bestScore = 1e9;
     for (let bIdx = 0; bIdx < BONE_DEFS.length; bIdx++) {
       const b = BONE_DEFS[bIdx];
-      const isRoll = (b.id === 12 || b.id === 17 || b.id === 21 || b.id === 25);
+      const isRoll = (b.id === 65 || b.id === 66 || b.id === 94 || b.id === 95 || b.id === 26 || b.id === 27 || b.id === 124);
+      const isAux = !b.name.startsWith('SKEL_') && !isRoll;
       const p = b.parent >= 0 ? BONE_DEFS[b.parent] : b;
       let d = distToSegment(cx, cy, cz, p.pos[0], p.pos[1], p.pos[2], b.pos[0], b.pos[1], b.pos[2]);
       if (isRoll) d *= 1.35;
+      if (isAux) d *= 1.8;
       if (Math.abs(cx) > 0.14 && Math.abs(b.pos[0]) > 0.04 && Math.sign(cx) !== Math.sign(b.pos[0])) d *= 5.0;
-      const isArm = (b.id >= 9 && b.id <= 12) || (b.id >= 14 && b.id <= 17);
+      const isArm = (b.id >= 39 && b.id <= 67) || (b.id >= 68 && b.id <= 96);
       if (isArm && Math.abs(cx) < 0.15) d *= 3.5;
       if (d < bestScore) { bestScore = d; bestId = b.id; }
     }
@@ -1651,7 +1750,7 @@ function resolveGeometryBonePalette(geomVerts, rawBonePairs, bonePalette, xmlBon
   for (let i = 0; i < geomVerts.length; i++) {
     const pair = rawBonePairs[i];
     if (!pair) continue;
-    geomVerts[i].bones = pair.bones.map(li => localToStd[li] !== undefined ? localToStd[li] : 4);
+    geomVerts[i].bones = pair.bones.map(li => localToStd[li] !== undefined ? localToStd[li] : 37);
     geomVerts[i].weights = pair.weights;
   }
 }
@@ -2187,10 +2286,12 @@ function runAutoRig(forceOverwrite = true) {
     const scored = BONE_DEFS.map(b => {
       const parent = b.parent >= 0 ? BONE_DEFS[b.parent] : b;
       const d = distToSegment(vx, vy, vz, parent.pos[0], parent.pos[1], parent.pos[2], b.pos[0], b.pos[1], b.pos[2]);
-      const isArmBone = (b.id >= 9 && b.id <= 12) || (b.id >= 14 && b.id <= 17);
+      const isArmBone = (b.id >= 39 && b.id <= 67) || (b.id >= 68 && b.id <= 96);
+      const isAux = !b.name.startsWith('SKEL_');
       const torsoPenalty = (isArmBone && Math.abs(vx) < 0.165) ? 6.0 : 1.0;
       const sidePenalty = (Math.abs(vx) > 0.18 && Math.sign(vx) !== Math.sign(b.pos[0]) && Math.abs(b.pos[0]) > 0.05) ? 8.0 : 1.0;
-      return { id: b.id, w: 1 / Math.pow(d * torsoPenalty * sidePenalty + 0.012, 3.0) };
+      const auxPenalty = isAux ? 3.0 : 1.0;
+      return { id: b.id, w: 1 / Math.pow(d * torsoPenalty * sidePenalty * auxPenalty + 0.012, 3.0) };
     }).sort((a, b) => b.w - a.w).slice(0, 4);
 
     const sum = scored.reduce((acc, s) => acc + s.w, 0) || 1;
@@ -2199,7 +2300,7 @@ function runAutoRig(forceOverwrite = true) {
   });
 
   document.getElementById('statRigMode').textContent = '4-Bone Capsule Auto-Rig + FK';
-  setStatus(`Auto-Rig Selesai: ${state.verts.length.toLocaleString()} vertices diikat ke 26 tulang GTA V.`);
+  setStatus(`Auto-Rig Selesai: ${state.verts.length.toLocaleString()} vertices diikat ke ${BONE_DEFS.length} tulang GTA V.`);
 }
 
 // ==================== 5. HIERARCHICAL FORWARD KINEMATICS (FK) SKINNING ====================
@@ -2236,33 +2337,33 @@ function getPosedBonesFK(timeSec) {
   // Local joint rotations [rx, ry, rz] per bone id
   const localRot = BONE_DEFS.map(() => [0, 0, 0]);
   if (pose === 'tpose') {
-    localRot[9]  = [0, 0, 0.92];
-    localRot[14] = [0, 0, -0.92];
+    localRot[40] = [0, 0, 0.92];
+    localRot[69] = [0, 0, -0.92];
   } else if (pose === 'handsup') {
-    localRot[9]  = [0.2, 0, 2.35];
-    localRot[10] = [0.2, 0, 0.25];
-    localRot[14] = [0.2, 0, -2.35];
-    localRot[15] = [0.2, 0, -0.25];
+    localRot[40] = [0.2, 0, 2.35];
+    localRot[41] = [0.2, 0, 0.25];
+    localRot[69] = [0.2, 0, -2.35];
+    localRot[70] = [0.2, 0, -0.25];
   } else if (pose === 'walk') {
-    localRot[9]  = [-anim * 0.45, 0, 0];
-    localRot[10] = [-Math.max(0, anim) * 0.35, 0, 0];
-    localRot[14] = [anim * 0.45, 0, 0];
-    localRot[15] = [-Math.max(0, -anim) * 0.35, 0, 0];
-    localRot[18] = [anim * 0.50, 0, 0];
-    localRot[19] = [-Math.max(0, -anim) * 0.55, 0, 0];
-    localRot[22] = [-anim * 0.50, 0, 0];
-    localRot[23] = [-Math.max(0, anim) * 0.55, 0, 0];
+    localRot[40] = [-anim * 0.45, 0, 0];
+    localRot[41] = [-Math.max(0, anim) * 0.35, 0, 0];
+    localRot[69] = [anim * 0.45, 0, 0];
+    localRot[70] = [-Math.max(0, -anim) * 0.35, 0, 0];
+    localRot[2]  = [anim * 0.50, 0, 0];
+    localRot[3]  = [-Math.max(0, -anim) * 0.55, 0, 0];
+    localRot[14] = [-anim * 0.50, 0, 0];
+    localRot[15] = [-Math.max(0, anim) * 0.55, 0, 0];
   } else if (pose === 'moto') {
-    localRot[2]  = [0.12, 0, 0];
-    localRot[3]  = [0.12, 0, 0];
-    localRot[9]  = [-0.75, 0, 0.25];
-    localRot[10] = [-0.55, 0, 0];
-    localRot[14] = [-0.75, 0, -0.25];
-    localRot[15] = [-0.55, 0, 0];
-    localRot[18] = [-1.15, 0.15, 0];
-    localRot[19] = [1.35, 0, 0];
-    localRot[22] = [-1.15, -0.15, 0];
-    localRot[23] = [1.35, 0, 0];
+    localRot[35] = [0.12, 0, 0];
+    localRot[36] = [0.12, 0, 0];
+    localRot[40] = [-0.75, 0, 0.25];
+    localRot[41] = [-0.55, 0, 0];
+    localRot[69] = [-0.75, 0, -0.25];
+    localRot[70] = [-0.55, 0, 0];
+    localRot[2]  = [-1.15, 0.15, 0];
+    localRot[3]  = [1.35, 0, 0];
+    localRot[14] = [-1.15, -0.15, 0];
+    localRot[15] = [1.35, 0, 0];
   }
 
   // Compute Hierarchical World Position & 3x3 Rotation Matrix from Root -> Children
@@ -2355,7 +2456,7 @@ function renderLoop(now) {
           ctx3d.beginPath(); ctx3d.moveTo(a.sx, a.sy); ctx3d.lineTo(c.sx, c.sy); ctx3d.stroke();
         }
       });
-      const head = projectPoint(...posedBones[7].pos, w, h);
+      const head = projectPoint(...(posedBones[98] || posedBones[0]).pos, w, h);
       ctx3d.fillStyle = 'rgba(130, 175, 168, 0.28)';
       ctx3d.beginPath(); ctx3d.arc(head.sx, head.sy, Math.max(8, 30 / head.z), 0, Math.PI * 2); ctx3d.fill();
     }
@@ -2450,16 +2551,17 @@ function renderLoop(now) {
     });
 
     if (state.bones) {
-      posedBones.forEach(b => {
+      posedBones.forEach((b, idx) => {
         const p = projectPoint(...b.pos, w, h);
+        const isSkel = BONE_DEFS[idx] && BONE_DEFS[idx].name.startsWith('SKEL_');
         if (b.parent >= 0 && posedBones[b.parent]) {
           const pp = projectPoint(...posedBones[b.parent].pos, w, h);
-          ctx3d.strokeStyle = '#08ddaf';
-          ctx3d.lineWidth = 2;
+          ctx3d.strokeStyle = isSkel ? '#08ddaf' : 'rgba(8, 221, 175, 0.45)';
+          ctx3d.lineWidth = isSkel ? 2 : 1.1;
           ctx3d.beginPath(); ctx3d.moveTo(pp.sx, pp.sy); ctx3d.lineTo(p.sx, p.sy); ctx3d.stroke();
         }
-        ctx3d.fillStyle = '#00ffcc';
-        ctx3d.beginPath(); ctx3d.arc(p.sx, p.sy, 3.0, 0, Math.PI * 2); ctx3d.fill();
+        ctx3d.fillStyle = isSkel ? '#00ffcc' : 'rgba(0, 255, 204, 0.65)';
+        ctx3d.beginPath(); ctx3d.arc(p.sx, p.sy, isSkel ? 2.8 : 1.8, 0, Math.PI * 2); ctx3d.fill();
       });
     }
 
@@ -2962,7 +3064,7 @@ function exportYDDXML() {
   const cleanName = state.meshName.replace(/\.[^/.]+$/, '').split(' ')[0];
   const boneXML = BONE_DEFS.map(b => `      <Item>
         <Name>${b.name}</Name>
-        <Tag value="${1000 + b.id}" />
+        <Tag value="${b.tag !== undefined ? b.tag : (1000 + b.id)}" />
         <Index value="${b.id}" />
         <ParentIndex value="${b.parent}" />
         <Translation x="${b.pos[0].toFixed(4)}" y="${(-b.pos[2]).toFixed(4)}" z="${b.pos[1].toFixed(4)}" />
