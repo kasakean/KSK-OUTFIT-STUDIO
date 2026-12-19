@@ -2317,7 +2317,21 @@ function runAutoRig(forceOverwrite = true) {
     else islandSideMap[r] = 0;
   });
 
-  const rigBones = BONE_DEFS.filter(b => b.name.startsWith('SKEL_') && b.id !== 0);
+  const rigBones = BONE_DEFS.filter(b => b.name.startsWith('SKEL_') && b.id !== 0 && !b.name.includes('_Finger'));
+  const boneEndPos = {};
+  rigBones.forEach(b => {
+    const child = rigBones.find(c => c.parent === b.id);
+    if (child) {
+      boneEndPos[b.id] = child.pos;
+    } else if (b.parent >= 0 && BONE_DEFS[b.parent]) {
+      const p = BONE_DEFS[b.parent].pos;
+      const dx = b.pos[0] - p[0], dy = b.pos[1] - p[1], dz = b.pos[2] - p[2];
+      const len = Math.hypot(dx, dy, dz) || 1;
+      boneEndPos[b.id] = [b.pos[0] + (dx / len) * 0.08, b.pos[1] + (dy / len) * 0.08, b.pos[2] + (dz / len) * 0.08];
+    } else {
+      boneEndPos[b.id] = b.pos;
+    }
+  });
 
   state.verts.forEach((vert, vi) => {
     const vx = vert.x * state.scale;
@@ -2332,19 +2346,16 @@ function runAutoRig(forceOverwrite = true) {
       const bSide = b.name.includes('_L_') ? 1 : (b.name.includes('_R_') ? -1 : 0);
       if (vSide !== 0 && bSide !== 0 && vSide !== bSide) continue;
 
-      const isFinger = b.name.includes('_Finger');
-      if (isFinger && (vy < -0.15 || Math.abs(vx) < 0.45)) continue;
-
       const isArm = (b.id >= 39 && b.id <= 96);
       if (isArm && vy < 0.0 && Math.abs(vx) < 0.35) continue;
 
       const isLeg = (b.id >= 2 && b.id <= 25);
       if (isLeg && vy > 0.12) continue;
 
-      const parent = b.parent >= 0 ? BONE_DEFS[b.parent] : b;
-      const d = distToSegment(vx, vy, vz, parent.pos[0], parent.pos[1], parent.pos[2], b.pos[0], b.pos[1], b.pos[2]);
+      const endP = boneEndPos[b.id];
+      const d = distToSegment(vx, vy, vz, b.pos[0], b.pos[1], b.pos[2], endP[0], endP[1], endP[2]);
       const torsoPenalty = (isArm && Math.abs(vx) < 0.16 && vy < 0.42) ? 8.0 : 1.0;
-      const w = 1 / Math.pow(d * torsoPenalty + 0.008, 4.5);
+      const w = 1 / Math.pow(d * torsoPenalty + 0.012, 4.0);
       scored.push({ id: b.id, w });
     }
 
