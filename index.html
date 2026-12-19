@@ -2278,29 +2278,88 @@ function runAutoRig(forceOverwrite = true) {
   if (!forceOverwrite && state.hasOriginalWeights) return;
   state.hasOriginalWeights = false;
 
-  state.verts.forEach(vert => {
+  const nV = state.verts.length;
+  // Deteksi komponen mesh yang terpisah (island) agar bagian kiri/kanan tidak saling tarik
+  const parentUF = new Int32Array(nV);
+  for (let i = 0; i < nV; i++) parentUF[i] = i;
+  const findUF = (x) => {
+    while (parentUF[x] !== x) { parentUF[x] = parentUF[parentUF[x]]; x = parentUF[x]; }
+    return x;
+  };
+  const unionUF = (a, b) => {
+    const ra = findUF(a), rb = findUF(b);
+    if (ra !== rb) parentUF[rb] = ra;
+  };
+  for (let i = 0; i < state.tris.length; i++) {
+    const t = state.tris[i];
+    if (t[0] < nV && t[1] < nV && t[2] < nV) {
+      unionUF(t[0], t[1]);
+      unionUF(t[1], t[2]);
+    }
+  }
+  const islandStats = {};
+  for (let i = 0; i < nV; i++) {
+    const r = findUF(i);
+    const vx = state.verts[i].x * state.scale;
+    if (!islandStats[r]) islandStats[r] = { minX: vx, maxX: vx, sumX: 0, cnt: 0 };
+    const st = islandStats[r];
+    if (vx < st.minX) st.minX = vx;
+    if (vx > st.maxX) st.maxX = vx;
+    st.sumX += vx;
+    st.cnt++;
+  }
+  const islandSideMap = {};
+  Object.keys(islandStats).forEach(r => {
+    const st = islandStats[r];
+    const cx = st.sumX / st.cnt;
+    if (st.minX > -0.025 && cx > 0.03) islandSideMap[r] = 1;
+    else if (st.maxX < 0.025 && cx < -0.03) islandSideMap[r] = -1;
+    else islandSideMap[r] = 0;
+  });
+
+  const rigBones = BONE_DEFS.filter(b => b.name.startsWith('SKEL_') && b.id !== 0);
+
+  state.verts.forEach((vert, vi) => {
     const vx = vert.x * state.scale;
     const vy = vert.y * state.scale + state.offY;
     const vz = vert.z * state.scale;
+    const iSide = islandSideMap[findUF(vi)] || 0;
+    const vSide = iSide !== 0 ? iSide : (vy < -0.06 ? (vx >= 0 ? 1 : -1) : (Math.abs(vx) > 0.02 ? Math.sign(vx) : 0));
 
-    const scored = BONE_DEFS.map(b => {
+    const scored = [];
+    for (let bi = 0; bi < rigBones.length; bi++) {
+      const b = rigBones[bi];
+      const bSide = b.name.includes('_L_') ? 1 : (b.name.includes('_R_') ? -1 : 0);
+      if (vSide !== 0 && bSide !== 0 && vSide !== bSide) continue;
+
+      const isFinger = b.name.includes('_Finger');
+      if (isFinger && (vy < -0.15 || Math.abs(vx) < 0.45)) continue;
+
+      const isArm = (b.id >= 39 && b.id <= 96);
+      if (isArm && vy < 0.0 && Math.abs(vx) < 0.35) continue;
+
+      const isLeg = (b.id >= 2 && b.id <= 25);
+      if (isLeg && vy > 0.12) continue;
+
       const parent = b.parent >= 0 ? BONE_DEFS[b.parent] : b;
       const d = distToSegment(vx, vy, vz, parent.pos[0], parent.pos[1], parent.pos[2], b.pos[0], b.pos[1], b.pos[2]);
-      const isArmBone = (b.id >= 39 && b.id <= 67) || (b.id >= 68 && b.id <= 96);
-      const isAux = !b.name.startsWith('SKEL_');
-      const torsoPenalty = (isArmBone && Math.abs(vx) < 0.165) ? 6.0 : 1.0;
-      const sidePenalty = (Math.abs(vx) > 0.18 && Math.sign(vx) !== Math.sign(b.pos[0]) && Math.abs(b.pos[0]) > 0.05) ? 8.0 : 1.0;
-      const auxPenalty = isAux ? 3.0 : 1.0;
-      return { id: b.id, w: 1 / Math.pow(d * torsoPenalty * sidePenalty * auxPenalty + 0.012, 3.0) };
-    }).sort((a, b) => b.w - a.w).slice(0, 4);
+      const torsoPenalty = (isArm && Math.abs(vx) < 0.16 && vy < 0.42) ? 8.0 : 1.0;
+      const w = 1 / Math.pow(d * torsoPenalty + 0.008, 4.5);
+      scored.push({ id: b.id, w });
+    }
 
-    const sum = scored.reduce((acc, s) => acc + s.w, 0) || 1;
-    vert.bones = scored.map(s => s.id);
-    vert.weights = scored.map(s => s.w / sum);
+    scored.sort((a, b) => b.w - a.w);
+    let top = scored.slice(0, 4);
+    if (top.length === 0) top = [{ id: 1, w: 1 }];
+    const maxW = top[0].w;
+    top = top.filter(s => s.w >= maxW * 0.05);
+    const sum = top.reduce((acc, s) => acc + s.w, 0) || 1;
+    vert.bones = top.map(s => s.id);
+    vert.weights = top.map(s => s.w / sum);
   });
 
   document.getElementById('statRigMode').textContent = '4-Bone Capsule Auto-Rig + FK';
-  setStatus(`Auto-Rig Selesai: ${state.verts.length.toLocaleString()} vertices diikat ke ${BONE_DEFS.length} tulang GTA V.`);
+  setStatus(`Auto-Rig Selesai: ${state.verts.length.toLocaleString()} vertices diikat ke tulang GTA V.`);
 }
 
 // ==================== 5. HIERARCHICAL FORWARD KINEMATICS (FK) SKINNING ====================
@@ -2492,14 +2551,21 @@ function renderLoop(now) {
     window._lastPosedBones = posedBones;
 
     const tw = texCanvas.width, th = texCanvas.height;
+    const texPattern = !state.heat ? ctx3d.createPattern(texCanvas, 'repeat') : null;
 
     sortedTris.forEach(tri => {
       const { a, b, c } = tri;
       ctx3d.save();
+      const cx2 = (a.sx + b.sx + c.sx) / 3, cy2 = (a.sy + b.sy + c.sy) / 3;
+      const exp = (px, py) => {
+        const dx = px - cx2, dy = py - cy2, l = Math.hypot(dx, dy);
+        return l > 0.001 ? [px + (dx / l) * 0.45, py + (dy / l) * 0.45] : [px, py];
+      };
+      const [ax, ay] = exp(a.sx, a.sy), [bx, by] = exp(b.sx, b.sy), [cxp, cyp] = exp(c.sx, c.sy);
       ctx3d.beginPath();
-      ctx3d.moveTo(a.sx, a.sy);
-      ctx3d.lineTo(b.sx, b.sy);
-      ctx3d.lineTo(c.sx, c.sy);
+      ctx3d.moveTo(ax, ay);
+      ctx3d.lineTo(bx, by);
+      ctx3d.lineTo(cxp, cyp);
       ctx3d.closePath();
 
       if (state.heat) {
@@ -2523,7 +2589,10 @@ function renderLoop(now) {
           const dy = c.sy - m12 * u2 - m22 * v2;
           if (Number.isFinite(m11) && Number.isFinite(m22) && Number.isFinite(dx)) {
             ctx3d.setTransform(m11, m12, m21, m22, dx, dy);
-            ctx3d.drawImage(texCanvas, 0, 0);
+            const minU = Math.min(u0, u1, u2) - 2, minV = Math.min(v0, v1, v2) - 2;
+            const maxU = Math.max(u0, u1, u2) + 2, maxV = Math.max(v0, v1, v2) + 2;
+            ctx3d.fillStyle = texPattern;
+            ctx3d.fillRect(minU, minV, maxU - minU, maxV - minV);
           }
         } else {
           ctx3d.fillStyle = document.getElementById('baseColor').value;
