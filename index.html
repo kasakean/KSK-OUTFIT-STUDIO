@@ -2317,9 +2317,19 @@ function runAutoRig(forceOverwrite = true) {
     else islandSideMap[r] = 0;
   });
 
-  const rigBones = BONE_DEFS.filter(b => b.name.startsWith('SKEL_') && b.id !== 0 && !b.name.includes('_Finger'));
+  const rigBones = BONE_DEFS.filter(b => b.name.startsWith('SKEL_') && b.id !== 0 && b.id !== 34 && !b.name.includes('_Finger'));
   const boneEndPos = {};
   rigBones.forEach(b => {
+    if (b.id === 1) {
+      // SKEL_Pelvis: jangan mengarah ke SKEL_L_Thigh, arahkan sedikit ke atas (SKEL_Spine0)
+      boneEndPos[b.id] = [0, 0.0, -0.0172];
+      return;
+    }
+    if (b.id === 38) {
+      // SKEL_Spine3: arahkan ke SKEL_Neck_1 (97), bukan ke SKEL_L_Clavicle (39)
+      boneEndPos[b.id] = BONE_DEFS[97].pos;
+      return;
+    }
     const child = rigBones.find(c => c.parent === b.id);
     if (child) {
       boneEndPos[b.id] = child.pos;
