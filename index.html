@@ -319,6 +319,43 @@
     </div>
 
     <div class="col" id="layerList" style="max-height:110px;overflow:auto;"></div>
+
+    <div class="col" style="border-top:1px solid var(--border);padding-top:8px;">
+      <div class="row">
+        <label style="color:var(--accent2);font-weight:700;white-space:nowrap;">Jenis Tekstur:</label>
+        <select id="shaderType" style="flex:1;">
+          <option value="ped_default.sps">Clothing / Ped Standard (ped_default.sps)</option>
+          <option value="ped_decal.sps">Decal / Logo / Alpha (ped_decal.sps)</option>
+          <option value="ped_decal_medallion.sps">Decal Medallion (ped_decal_medallion.sps)</option>
+          <option value="ped_alpha.sps">Alpha / Transparan (ped_alpha.sps)</option>
+          <option value="ped_hair_cutout_alpha.sps">Hair Cutout (ped_hair_cutout_alpha.sps)</option>
+        </select>
+      </div>
+      <div class="row" style="justify-content:space-between;">
+        <label style="display:flex;align-items:center;gap:5px;cursor:pointer;color:var(--text);font-weight:600;">
+          <input type="checkbox" id="embedTexToggle" checked> Embed ke .YDD.XML (.DDS)
+        </label>
+        <div class="row" style="gap:4px;">
+          <label style="font-size:11px;">Resize Embed:</label>
+          <select id="embedSize" style="width:auto;">
+            <option value="256">256×256</option>
+            <option value="512" selected>512×512</option>
+            <option value="1024">1024×1024</option>
+            <option value="2048">2048×2048</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label class="file-btn" style="flex:1;">Upload Normal (.PNG/.YTD)
+          <input type="file" accept="image/*,.ytd" hidden onchange="uploadEmbedMap(event, 'normal')">
+        </label>
+        <label class="file-btn" style="flex:1;">Upload Spec (.PNG/.YTD)
+          <input type="file" accept="image/*,.ytd" hidden onchange="uploadEmbedMap(event, 'spec')">
+        </label>
+        <button onclick="clearEmbedMaps()" title="Hapus Normal & Spec">Reset</button>
+      </div>
+      <div id="embedMapStatus" style="font-size:11px;color:var(--muted);">Diffuse: dari canvas • Normal: - • Spec: -</div>
+    </div>
   </div>
 </div>
 
@@ -3150,39 +3187,231 @@ function exportTexturePNG(size) {
   a.click();
 }
 
+const embedMaps = { normal: null, spec: null };
+function updateEmbedMapStatus() {
+  const el = document.getElementById('embedMapStatus');
+  if (!el) return;
+  const n = embedMaps.normal ? `${embedMaps.normal.width}×${embedMaps.normal.height}` : '-';
+  const s = embedMaps.spec ? `${embedMaps.spec.width}×${embedMaps.spec.height}` : '-';
+  el.textContent = `Diffuse: dari canvas • Normal: ${n} • Spec: ${s}`;
+}
+async function uploadEmbedMap(e, kind) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.name.toLowerCase().endsWith('.ytd')) {
+    try {
+      const buf = await file.arrayBuffer();
+      const list = await parseYtdToCanvases(buf);
+      if (list.length > 0) {
+        embedMaps[kind] = list[0].canvas;
+        updateEmbedMapStatus();
+        setStatus(`Berhasil memuat ${kind.toUpperCase()} dari ${file.name}.`);
+      } else {
+        setStatus(`Tidak ada tekstur terbaca di ${file.name}.`, true);
+      }
+    } catch (err) {
+      setStatus(`Gagal membaca ${file.name}: ${err.message}`, true);
+    }
+    return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    embedMaps[kind] = img;
+    updateEmbedMapStatus();
+    setStatus(`Berhasil memuat ${kind.toUpperCase()} (${img.width}×${img.height}).`);
+  };
+  img.src = URL.createObjectURL(file);
+}
+function clearEmbedMaps() {
+  embedMaps.normal = null;
+  embedMaps.spec = null;
+  updateEmbedMapStatus();
+  setStatus('Tekstur Normal & Spec direset.');
+}
+function createDDSBlobFromSource(src, size) {
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(src, 0, 0, size, size);
+  const px = ctx.getImageData(0, 0, size, size).data;
+  const buf = new ArrayBuffer(128 + size * size * 4);
+  const dv = new DataView(buf);
+  dv.setUint32(0, 0x20534444, true); // "DDS "
+  dv.setUint32(4, 124, true);        // dwSize
+  dv.setUint32(8, 0x0002100F, true); // CAPS | HEIGHT | WIDTH | PITCH | PIXELFORMAT | MIPMAPCOUNT
+  dv.setUint32(12, size, true);      // dwHeight
+  dv.setUint32(16, size, true);      // dwWidth
+  dv.setUint32(20, size * 4, true);  // dwPitchOrLinearSize
+  dv.setUint32(28, 1, true);         // dwMipMapCount
+  dv.setUint32(76, 32, true);        // ddspf.dwSize
+  dv.setUint32(80, 0x41, true);      // DDPF_RGB | DDPF_ALPHAPIXELS
+  dv.setUint32(88, 32, true);        // dwRGBBitCount
+  dv.setUint32(92, 0x00FF0000, true);
+  dv.setUint32(96, 0x0000FF00, true);
+  dv.setUint32(100, 0x000000FF, true);
+  dv.setUint32(104, 0xFF000000, true);
+  dv.setUint32(108, 0x1000, true);   // DDSCAPS_TEXTURE
+  const out = new Uint8Array(buf, 128);
+  for (let i = 0; i < px.length; i += 4) {
+    out[i] = px[i + 2]; out[i + 1] = px[i + 1]; out[i + 2] = px[i]; out[i + 3] = px[i + 3];
+  }
+  return new Blob([buf], { type: 'application/octet-stream' });
+}
+
 function exportYDDXML() {
-  const cleanName = state.meshName.replace(/\.[^/.]+$/, '').split(' ')[0];
-  const boneXML = BONE_DEFS.map(b => `      <Item>
+  const cleanName = (state.meshName.replace(/\.[^/.]+$/, '').split(' ')[0] || 'custom_mesh').replace(/[^a-zA-Z0-9_]/g, '_');
+  const shaderName = document.getElementById('shaderType')?.value || 'ped_default.sps';
+  const renderBucket = shaderName.includes('decal') ? 2 : (shaderName.includes('alpha') ? 1 : 0);
+  const doEmbed = document.getElementById('embedTexToggle')?.checked !== false;
+  const embedSize = Number(document.getElementById('embedSize')?.value || 512);
+  const diffName = `${cleanName}_diff_000_a_uni`;
+  const nrmName = `${cleanName}_nrm_000`;
+  const specName = `${cleanName}_spec_000`;
+
+  let minX = 1e9, minY = 1e9, minZ = 1e9, maxX = -1e9, maxY = -1e9, maxZ = -1e9;
+  const gtaVerts = state.verts.map(v => {
+    const gx = v.x * state.scale;
+    const gy = -v.z * state.scale;
+    const gz = v.y * state.scale + state.offY;
+    if (gx < minX) minX = gx; if (gx > maxX) maxX = gx;
+    if (gy < minY) minY = gy; if (gy > maxY) maxY = gy;
+    if (gz < minZ) minZ = gz; if (gz > maxZ) maxZ = gz;
+    return { gx, gy, gz, v };
+  });
+  if (!Number.isFinite(minX)) { minX = minY = minZ = -0.5; maxX = maxY = maxZ = 0.5; }
+  const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+  const rad = Math.max(0.1, Math.hypot(maxX - cx, maxY - cy, maxZ - cz));
+
+  const boneXML = BONE_DEFS.map(b => {
+    const p = b.parent >= 0 && BONE_DEFS[b.parent] ? BONE_DEFS[b.parent] : null;
+    const lx = p ? b.pos[0] - p.pos[0] : b.pos[0];
+    const ly = p ? (-b.pos[2]) - (-p.pos[2]) : (-b.pos[2]);
+    const lz = p ? b.pos[1] - p.pos[1] : b.pos[1];
+    return `      <Item>
         <Name>${b.name}</Name>
-        <Tag value="${b.tag !== undefined ? b.tag : (1000 + b.id)}" />
+        <Tag value="${b.tag !== undefined ? b.tag : b.id}" />
         <Index value="${b.id}" />
         <ParentIndex value="${b.parent}" />
-        <Translation x="${b.pos[0].toFixed(4)}" y="${(-b.pos[2]).toFixed(4)}" z="${b.pos[1].toFixed(4)}" />
-      </Item>`).join('\n');
+        <Flags>RotX, RotY, RotZ, LimitRotation, Unk0</Flags>
+        <Translation x="${lx.toFixed(5)}" y="${ly.toFixed(5)}" z="${lz.toFixed(5)}" />
+        <Rotation x="0" y="0" z="0" w="1" />
+        <Scale x="1" y="1" z="1" />
+      </Item>`;
+  }).join('\n');
 
-  const vertRows = state.verts.map(v => {
-    const bw = v.weights.map(w => Math.round(w * 255));
+  // Remap bone IDs yang dipakai ke palette lokal <BoneIDs>
+  const usedBoneSet = new Set();
+  state.verts.forEach(v => (v.bones || [1, 0, 0, 0]).forEach(b => usedBoneSet.add(Math.max(0, Math.min(BONE_DEFS.length - 1, b)))));
+  const bonePalette = Array.from(usedBoneSet).sort((a, b) => a - b);
+  if (bonePalette.length === 0) bonePalette.push(0);
+  const boneToLocal = {};
+  bonePalette.forEach((b, idx) => { boneToLocal[b] = idx; });
+
+  const vertRows = gtaVerts.map(({ gx, gy, gz, v }) => {
+    const bw = (v.weights || [1, 0, 0, 0]).map(w => Math.round(w * 255));
     const diff = 255 - bw.reduce((a, b) => a + b, 0);
     bw[0] = Math.max(0, Math.min(255, bw[0] + diff));
-    return `            ${(v.x*state.scale).toFixed(5)} ${(-v.z*state.scale).toFixed(5)} ${(v.y*state.scale+state.offY).toFixed(5)} 0 0 1 ${bw.join(' ')} ${v.bones.join(' ')} 255 255 255 255 ${v.u.toFixed(5)} ${v.v.toFixed(5)}`;
+    const bi = (v.bones || [0, 0, 0, 0]).map(b => boneToLocal[b] !== undefined ? boneToLocal[b] : 0);
+    return `            ${gx.toFixed(5)} ${gy.toFixed(5)} ${gz.toFixed(5)} ${bw.join(' ')} ${bi.join(' ')} 0 0 1 255 255 255 255 ${v.u.toFixed(5)} ${v.v.toFixed(5)}`;
   }).join('\n');
 
   const idxRows = state.tris.map(t => `            ${t[0]} ${t[1]} ${t[2]}`).join('\n');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <DrawableDictionary>
-  <Item name="${cleanName}">
+  <Item>
     <Name>${cleanName}</Name>
+    <BoundingSphereCenter x="${cx.toFixed(5)}" y="${cy.toFixed(5)}" z="${cz.toFixed(5)}" />
+    <BoundingSphereRadius value="${rad.toFixed(5)}" />
+    <BoundingBoxMin x="${minX.toFixed(5)}" y="${minY.toFixed(5)}" z="${minZ.toFixed(5)}" />
+    <BoundingBoxMax x="${maxX.toFixed(5)}" y="${maxY.toFixed(5)}" z="${maxZ.toFixed(5)}" />
+    <LodDistHigh value="9998" />
+    <LodDistMed value="9998" />
+    <LodDistLow value="9998" />
+    <LodDistVlow value="9998" />
+    <FlagsHigh value="1" />
+    <FlagsMed value="0" />
+    <FlagsLow value="0" />
+    <FlagsVlow value="0" />
+    <ShaderGroup>
+      ${doEmbed ? `<TextureDictionary>
+        <Item>
+          <Name>${diffName}</Name>
+          <Unk32 value="0" />
+          <Usage>DIFFUSE</Usage>
+          <UsageFlags>0</UsageFlags>
+          <Flags value="0" />
+          <FileName>${diffName}.dds</FileName>
+        </Item>${embedMaps.normal ? `
+        <Item>
+          <Name>${nrmName}</Name>
+          <Unk32 value="0" />
+          <Usage>NORMAL</Usage>
+          <UsageFlags>0</UsageFlags>
+          <Flags value="0" />
+          <FileName>${nrmName}.dds</FileName>
+        </Item>` : ''}${embedMaps.spec ? `
+        <Item>
+          <Name>${specName}</Name>
+          <Unk32 value="0" />
+          <Usage>SPECULAR</Usage>
+          <UsageFlags>0</UsageFlags>
+          <Flags value="0" />
+          <FileName>${specName}.dds</FileName>
+        </Item>` : ''}
+      </TextureDictionary>` : '<TextureDictionary />'}
+      <Shaders>
+        <Item>
+          <Name>${shaderName}</Name>
+          <FileName>${shaderName}</FileName>
+          <RenderBucket value="${renderBucket}" />
+          <Parameters>
+            <Item name="DiffuseSampler" type="Texture">
+              <Name>${diffName}</Name>
+            </Item>
+            ${embedMaps.normal ? `<Item name="BumpSampler" type="Texture">
+              <Name>${nrmName}</Name>
+            </Item>` : '<Item name="BumpSampler" type="Texture" />'}
+            ${embedMaps.spec ? `<Item name="SpecSampler" type="Texture">
+              <Name>${specName}</Name>
+            </Item>` : '<Item name="SpecSampler" type="Texture" />'}
+          </Parameters>
+        </Item>
+      </Shaders>
+    </ShaderGroup>
     <Skeleton>
+      <Unknown1C value="0" />
+      <Unknown50 value="0" />
+      <Unknown54 value="0" />
       <Bones>
 ${boneXML}
       </Bones>
     </Skeleton>
     <DrawableModelsHigh>
       <Item>
+        <RenderMaskFlags value="1" />
+        <Flags value="0" />
+        <HasSkin value="1" />
+        <BoneIndex value="0" />
+        <Unknown1 value="0" />
         <Geometries>
           <Item>
+            <ShaderIndex value="0" />
+            <BoundingBoxMin x="${minX.toFixed(5)}" y="${minY.toFixed(5)}" z="${minZ.toFixed(5)}" />
+            <BoundingBoxMax x="${maxX.toFixed(5)}" y="${maxY.toFixed(5)}" z="${maxZ.toFixed(5)}" />
+            <BoneIDs>
+              ${bonePalette.join(' ')}
+            </BoneIDs>
             <VertexBuffer>
+              <Flags value="0" />
+              <Layout type="GTAV1">
+                <Position />
+                <BlendWeights />
+                <BlendIndices />
+                <Normal />
+                <Colour0 />
+                <TexCoord0 />
+              </Layout>
               <Data>
 ${vertRows}
               </Data>
@@ -3199,11 +3428,19 @@ ${idxRows}
   </Item>
 </DrawableDictionary>`;
 
-  const blob = new Blob([xml], { type: 'application/xml' });
-  const a = document.createElement('a');
-  a.download = `${cleanName}.ydd.xml`;
-  a.href = URL.createObjectURL(blob);
-  a.click();
+  const dl = (blob, name) => {
+    const a = document.createElement('a');
+    a.download = name;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+  };
+  dl(new Blob([xml], { type: 'application/xml' }), `${cleanName}.ydd.xml`);
+  if (doEmbed) {
+    dl(createDDSBlobFromSource(texCanvas, embedSize), `${diffName}.dds`);
+    if (embedMaps.normal) dl(createDDSBlobFromSource(embedMaps.normal, embedSize), `${nrmName}.dds`);
+    if (embedMaps.spec) dl(createDDSBlobFromSource(embedMaps.spec, embedSize), `${specName}.dds`);
+    setStatus(`Exported ${cleanName}.ydd.xml + embed .DDS (${embedSize}×${embedSize}, ${shaderName}).`);
+  }
 }
 
 renderLayerList();
