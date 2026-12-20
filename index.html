@@ -3313,7 +3313,19 @@ const YFT_LOCAL_XFORMS = [[[-0.000000,0.007101,-0.018706],[-0.000000,0.000000,1.
   const boneToLocal = {};
   bonePalette.forEach((b, idx) => { boneToLocal[b] = idx; });
 
-  const vertRows = gtaVerts.map(({ gx, gy, gz, v }) => {
+  const nrm = gtaVerts.map(() => [0, 0, 0]);
+  state.tris.forEach(t => {
+    const a = gtaVerts[t[0]], b = gtaVerts[t[1]], c = gtaVerts[t[2]];
+    if (!a || !b || !c) return;
+    const ux = b.gx - a.gx, uy = b.gy - a.gy, uz = b.gz - a.gz;
+    const vx = c.gx - a.gx, vy = c.gy - a.gy, vz = c.gz - a.gz;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    nrm[t[0]][0] += nx; nrm[t[0]][1] += ny; nrm[t[0]][2] += nz;
+    nrm[t[1]][0] += nx; nrm[t[1]][1] += ny; nrm[t[1]][2] += nz;
+    nrm[t[2]][0] += nx; nrm[t[2]][1] += ny; nrm[t[2]][2] += nz;
+  });
+
+  const vertRows = gtaVerts.map(({ gx, gy, gz, v }, idx) => {
     const rawW = [0, 1, 2, 3].map(k => (v.weights && v.weights[k]) ? v.weights[k] : 0);
     const bw = rawW.map(w => Math.round(w * 255));
     const diff = 255 - bw.reduce((a, b) => a + b, 0);
@@ -3322,7 +3334,11 @@ const YFT_LOCAL_XFORMS = [[[-0.000000,0.007101,-0.018706],[-0.000000,0.000000,1.
       const bId = (v.bones && v.bones[k] !== undefined) ? v.bones[k] : (v.bones ? v.bones[0] : 0);
       return boneToLocal[bId] !== undefined ? boneToLocal[bId] : 0;
     });
-    return `            ${gx.toFixed(5)} ${gy.toFixed(5)} ${gz.toFixed(5)} ${bw.join(' ')} ${bi.join(' ')} 0 0 1 255 255 255 255 ${v.u.toFixed(5)} ${v.v.toFixed(5)}`;
+    const nv = nrm[idx];
+    const nl = Math.hypot(nv[0], nv[1], nv[2]);
+    const nx = nl > 1e-6 ? nv[0] / nl : 0, ny = nl > 1e-6 ? nv[1] / nl : 0, nz = nl > 1e-6 ? nv[2] / nl : 1;
+    const col = v.col && v.col.length === 4 ? v.col : [255, 255, 255, 255];
+    return `            ${gx.toFixed(5)} ${gy.toFixed(5)} ${gz.toFixed(5)} ${bw.join(' ')} ${bi.join(' ')} ${nx.toFixed(5)} ${ny.toFixed(5)} ${nz.toFixed(5)} ${col.join(' ')} ${v.u.toFixed(5)} ${v.v.toFixed(5)}`;
   }).join('\n');
 
   const idxRows = state.tris.map(t => `            ${t[0]} ${t[1]} ${t[2]}`).join('\n');
