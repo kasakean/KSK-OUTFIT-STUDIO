@@ -354,7 +354,7 @@
         </label>
         <button onclick="clearEmbedMaps()" title="Hapus Normal & Spec">Reset</button>
       </div>
-      <div id="embedMapStatus" style="font-size:11px;color:var(--muted);">Diffuse: dari canvas • Normal: - • Spec: -</div>
+      <div id="embedMapStatus" style="font-size:11px;color:var(--muted);">Diffuse: eksternal (.YTD) • Normal: - • Spec: -</div>
     </div>
   </div>
 </div>
@@ -3193,7 +3193,7 @@ function updateEmbedMapStatus() {
   if (!el) return;
   const n = embedMaps.normal ? `${embedMaps.normal.width}×${embedMaps.normal.height}` : '-';
   const s = embedMaps.spec ? `${embedMaps.spec.width}×${embedMaps.spec.height}` : '-';
-  el.textContent = `Diffuse: dari canvas • Normal: ${n} • Spec: ${s}`;
+  el.textContent = `Diffuse: eksternal (.YTD) • Normal: ${n} • Spec: ${s}`;
 }
 async function uploadEmbedMap(e, kind) {
   const file = e.target.files[0];
@@ -3334,15 +3334,7 @@ function exportYDDXML() {
     <FlagsLow value="0" />
     <FlagsVlow value="0" />
     <ShaderGroup>
-      ${doEmbed ? `<TextureDictionary>
-        <Item>
-          <Name>${diffName}</Name>
-          <Unk32 value="0" />
-          <Usage>DIFFUSE</Usage>
-          <UsageFlags>0</UsageFlags>
-          <Flags value="0" />
-          <FileName>${diffName}.dds</FileName>
-        </Item>${embedMaps.normal ? `
+      ${(doEmbed && (embedMaps.normal || embedMaps.spec)) ? `<TextureDictionary>${embedMaps.normal ? `
         <Item>
           <Name>${nrmName}</Name>
           <Unk32 value="0" />
@@ -3435,11 +3427,12 @@ ${idxRows}
     a.click();
   };
   dl(new Blob([xml], { type: 'application/xml' }), `${cleanName}.ydd.xml`);
-  if (doEmbed) {
-    dl(createDDSBlobFromSource(texCanvas, embedSize), `${diffName}.dds`);
+  if (doEmbed && (embedMaps.normal || embedMaps.spec)) {
     if (embedMaps.normal) dl(createDDSBlobFromSource(embedMaps.normal, embedSize), `${nrmName}.dds`);
     if (embedMaps.spec) dl(createDDSBlobFromSource(embedMaps.spec, embedSize), `${specName}.dds`);
-    setStatus(`Exported ${cleanName}.ydd.xml + embed .DDS (${embedSize}×${embedSize}, ${shaderName}).`);
+    setStatus(`Exported ${cleanName}.ydd.xml + embed .DDS (${embedSize}×${embedSize}). Taruh file .dds ke dalam folder "${cleanName}/" saat import di CodeWalker.`);
+  } else {
+    setStatus(`Exported ${cleanName}.ydd.xml (${shaderName}, diffuse eksternal).`);
   }
 }
 
